@@ -166,7 +166,7 @@ function roster(index) {
   const team = show.teams[index];
   return h('article', { class: `roster team-${index}` },
     h('h2', {}, team.name),
-    h('ol', {}, ...team.players.map((name, playerIndex) => h('li', {}, playerIndex === 0 ? `${name} opens` : name))),
+    h('ol', {}, ...team.players.map((name) => h('li', {}, name))),
   );
 }
 
@@ -348,7 +348,7 @@ function effects(state) {
   if (after > before) play('reveal');
   if (state.strikes > previous.strikes) {
     play('strike');
-    flashStrike();
+    flashStrike(state.strikes);
   }
   if (state.phase === 'award' && previous.phase !== 'award') {
     play(state.award?.reason === 'steal' ? 'steal' : 'award');
@@ -357,23 +357,35 @@ function effects(state) {
   if (state.phase === 'faceoff' && previous.phase !== 'faceoff') play('faceoff');
 }
 
-function flashStrike() {
+const STRIKE_X = '<svg viewBox="0 0 100 100" aria-hidden="true"><path fill="#ff4040" d="M18 14h18l14 18 14-18h18L54 42l22 28H58L50 58 42 70H22L44 42 18 14z"/></svg>';
+
+function flashStrike(count) {
   const frame = document.getElementById('frame');
   const slam = document.getElementById('slam');
+  const row = document.getElementById('slam-row');
   if (frame) {
     frame.classList.remove('shake');
     void frame.offsetWidth;
     frame.classList.add('shake');
   }
-  if (!slam) return;
+  if (!slam || !row) return;
+  row.replaceChildren();
+  for (let i = 0; i < count; i += 1) {
+    const mark = document.createElement('span');
+    mark.className = 'big-x';
+    mark.innerHTML = STRIKE_X;
+    row.append(mark);
+  }
+  slam.setAttribute('aria-label', count === 1 ? '1 strike' : `${count} strikes`);
   slam.hidden = false;
   slam.classList.remove('go');
   void slam.offsetWidth;
   slam.classList.add('go');
-  slam.addEventListener('animationend', () => {
+  clearTimeout(slam.hideTimer);
+  slam.hideTimer = setTimeout(() => {
     slam.hidden = true;
     slam.classList.remove('go');
-  }, { once: true });
+  }, 2400);
 }
 
 function paintLink() {

@@ -391,12 +391,26 @@ button.ghost, button.texty {
   position: fixed;
   inset: 0;
   z-index: 6;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(4, 10, 8, 0.28);
 }
 .slam[hidden] { display: none; }
-.slam svg { width: min(42vh, 380px); filter: drop-shadow(0 12px 0 rgba(0, 0, 0, 0.28)); }
-.slam.go svg { animation: slam 0.55s cubic-bezier(.2, 1.4, .4, 1) both; }
+.slam-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 2vw, 36px);
+}
+.big-x {
+  width: min(34vh, 280px);
+  filter: drop-shadow(0 12px 0 rgba(0, 0, 0, 0.28));
+}
+.slam-row:has(.big-x:nth-child(2)) .big-x { width: min(30vh, 230px); }
+.slam-row:has(.big-x:nth-child(3)) .big-x { width: min(24vh, 180px); }
+.big-x svg { display: block; width: 100%; height: auto; }
+.slam.go .big-x { animation: slam 2.2s ease both; }
 .frame.shake { animation: shake 0.4s linear; }
 .plaque.pop .label, .plaque.pop .pts { animation: rise 0.35s ease; }
 
@@ -490,7 +504,8 @@ button.strike { font-size: 22px; letter-spacing: 0.08em; min-height: 64px; }
 @keyframes blink { 50% { filter: brightness(1.6); } }
 @keyframes slam {
   0% { transform: scale(1.7); opacity: 0; }
-  35% { transform: scale(1); opacity: 1; }
+  10% { transform: scale(1); opacity: 1; }
+  78% { transform: scale(1); opacity: 1; }
   100% { opacity: 0; }
 }
 @keyframes shake {
