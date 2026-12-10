@@ -304,6 +304,7 @@ describe('face-off, strikes, and stealing', () => {
     assert.deepEqual(stolen.scores, [36, 0]);
 
     const held = reduce(state, { type: 'steal', rank: null }, short);
+    assert.equal(held.strikes, 1);
     assert.equal(held.award.reason, 'hold');
     assert.equal(held.award.team, 1);
     assert.equal(held.award.total, 20);

@@ -371,7 +371,12 @@ function effects(state) {
     flashStrike(state.strikes);
   }
   if (state.phase === 'award' && previous.phase !== 'award') {
-    play(state.award?.reason === 'steal' ? 'steal' : 'award');
+    if (previous.phase === 'steal' && state.award?.reason === 'hold') {
+      play('strike');
+      flashStrike(1);
+    } else {
+      play(state.award?.reason === 'steal' ? 'steal' : 'award');
+    }
   }
   if (state.phase === 'done' && previous.phase !== 'done') play('win');
   if (state.phase === 'faceoff' && previous.phase !== 'faceoff') play('faceoff');
