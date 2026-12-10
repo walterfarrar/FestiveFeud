@@ -10,7 +10,7 @@ Open the board: <https://walterfarrar.github.io/FestiveFeud/>
 2. Scan the code with the host phone, or open the host page and type the 6-character code.
 3. On the phone, tap **Start the show**.
 4. For the face-off, the two players ring real bells. On the phone, tap whoever rang first, then tap what they said. A board answer wins, and only that answer flips over. The other person answers only if the first one missed.
-5. The winning family can **Play** or **Pass**. If neither answer is on the board, the phone asks you which family gets control. A face-off miss does not count as one of the round's strikes.
+5. The winning family can **Play** or **Pass**. A face-off miss puts one X on the TV and does not count as one of the round's strikes. If neither answer is on the board, the phone asks you which family gets control.
 6. Tap answers as they name them. Tap **Strike** for a miss. After the last miss, the other family gets one steal.
 7. Points sit on the board during the round. A family banks them only if they clear the board, keep them after a missed steal, or steal the round themselves.
 8. **Undo** fixes a mis-tap.

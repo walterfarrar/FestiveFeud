@@ -360,7 +360,11 @@ function effects(state) {
   const before = (previous.revealed || []).filter(Boolean).length;
   const after = (state.revealed || []).filter(Boolean).length;
   if (after > before) play('reveal');
-  if (state.strikes > previous.strikes) {
+  const faceoffMisses = missPicks(state) - missPicks(previous);
+  if (faceoffMisses > 0) {
+    play('strike');
+    flashStrike(1);
+  } else if (state.strikes > previous.strikes) {
     play('strike');
     flashStrike(state.strikes);
   }
@@ -369,6 +373,10 @@ function effects(state) {
   }
   if (state.phase === 'done' && previous.phase !== 'done') play('win');
   if (state.phase === 'faceoff' && previous.phase !== 'faceoff') play('faceoff');
+}
+
+function missPicks(state) {
+  return (state?.picks || []).filter((pick) => pick && pick.rank == null).length;
 }
 
 const STRIKE_X = '<svg viewBox="0 0 100 100" aria-hidden="true"><path fill="#ff4040" d="M18 14h18l14 18 14-18h18L54 42l22 28H58L50 58 42 70H22L44 42 18 14z"/></svg>';

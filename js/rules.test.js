@@ -224,7 +224,9 @@ describe('face-off, strikes, and stealing', () => {
   it('asks the host who plays when neither answer is on the board', () => {
     let miss = start();
     miss = reduce(miss, { type: 'pick', team: 0, rank: null }, show);
+    assert.equal(miss.strikes, 0);
     miss = reduce(miss, { type: 'pick', team: 1, rank: null }, show);
+    assert.equal(miss.strikes, 0);
     assert.equal(miss.phase, 'faceoff-decide');
     assert.equal(miss.decideReason, 'miss');
     assert.match(statusLine(miss, show), /Who plays/);
