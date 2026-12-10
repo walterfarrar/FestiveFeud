@@ -1,0 +1,9 @@
+{
+  "name": "Festive Feud Host",
+  "short_name": "Feud Host",
+  "start_url": "host.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#140c10",
+  "theme_color": "#6e1424"
+}

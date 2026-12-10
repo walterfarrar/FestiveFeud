@@ -1,0 +1,8 @@
+﻿setting,value,what_it_does
+game_title,Festive Feud,Name on the TV
+tagline,A Christmas survey show,Line under the name
+team_1_name,Reindeer,Team on the left
+team_2_name,Elves,Team on the right
+answer_count,10,"How many top answers each question shows, from 1 to 10"
+strikes,3,Misses before the other team can steal
+rounds_to_play,6,How many rounds to play. Blank means every question.

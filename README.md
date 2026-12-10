@@ -1,0 +1,37 @@
+# Festive Feud
+
+A Christmas survey show for the living room. The TV is the board. One phone is the host remote and the only screen that shows the answers.
+
+Open the board: <https://walterfarrar.github.io/FestiveFeud/>
+
+## Play
+
+1. Open that link on the laptop hooked up to the TV. Tap once so the sound can play, then choose **Fill the TV**.
+2. Scan the code with the host phone, or open the host page and type the 6-character code.
+3. On the phone, tap **Start the show**.
+4. For the face-off, tap a person's name, then tap what they said. The higher score wins, and only that answer flips over.
+5. The winning family can **Play** or **Pass**.
+6. Tap answers as they name them. Tap **Strike** for a miss. After the last miss, the other family gets one steal.
+7. Points sit on the board during the round. A family banks them only if they clear the board, keep them after a missed steal, or steal the round themselves.
+8. **Undo** fixes a mis-tap.
+
+If the phone cannot reach the TV, choose **Open the host on this computer**. That window shows the answers, so use it only when the family is not looking at that screen.
+
+## Change the show
+
+The [Google Sheet](https://docs.google.com/spreadsheets/d/137K_I463hQ1ViWwJuw319sAszFs0CxfLKF9N6HrzkY4/edit) is the control panel. The first tab already has the settings: team names, `answer_count` 10, `rounds_to_play` 6, and 3 strikes. Reload the TV after an edit. Rename that tab to Settings when you can. Questions and player names stay on the built-in Christmas show until the Players, Rounds, and Answers tabs exist.
+
+| Tab | What it controls |
+| --- | --- |
+| Settings | Title, team names, `answer_count` (1–10), `rounds_to_play`, `strikes` (1–5) |
+| Players | One row per person. `team` is 1 or 2. `order` is the face-off order. Add or remove rows to change the number of players. |
+| Rounds | One question per row, plus a point multiplier. Leave `answer_count` blank to use the Settings value, or set it for that question only. |
+| Answers | Rank 1 is the top answer. Points are the survey score. The board follows rank. `also_accept` lists other ways to say it. |
+
+`answer_count` is how many top answers appear. The built-in questions include 10, and the board starts at the top 10. Set it to 8 or 5 for bigger plaques. `rounds_to_play` is how many questions you play, from the top of the Rounds tab. Blank means all of them. The built-in game plays 6 of the 10 questions.
+
+Blank templates live in `sheet/`. In the Google Sheet: File → Import → Upload, and import each CSV as its own tab. Row 1 must stay the header row, and the tab names must stay Settings, Players, Rounds, and Answers.
+
+The sheet is shared by link, because the public site reads it. Party questions are fine. Do not put private information in it.
+
+Scores stay on the TV for that sitting. They are not written back to the sheet. Closing the board for more than 12 hours starts a fresh room.

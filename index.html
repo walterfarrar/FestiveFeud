@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Festive Feud</title>
+  <meta name="description" content="Festive Feud is a Christmas survey show for the living room. The TV is the board. A phone runs the game.">
+  <meta name="theme-color" content="#071510">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,600&family=Outfit:wght@500;700;800&display=swap">
+  <link rel="stylesheet" href="css/game.css?v=2">
+</head>
+<body class="board">
+  <div class="lights" id="lights" aria-hidden="true"></div>
+  <div class="snow" id="snow" aria-hidden="true"></div>
+  <div class="slam" id="slam" hidden>
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <path fill="#ff4040" d="M18 14h18l14 18 14-18h18L54 42l22 28H58L50 58 42 70H22L44 42 18 14z"/>
+    </svg>
+  </div>
+  <button id="sound-chip" type="button">Tap for sound</button>
+  <main id="app">
+    <section class="lobby boot">
+      <header class="hero">
+        <p class="eyebrow">A Christmas survey show</p>
+        <h1><em>Festive</em> Feud</h1>
+        <p class="loading">Warming up the workshop…</p>
+      </header>
+    </section>
+  </main>
+  <noscript>Festive Feud needs JavaScript. It is the whole show.</noscript>
+  <script type="module" src="dist/board.js?v=2"></script>
+</body>
+</html>
