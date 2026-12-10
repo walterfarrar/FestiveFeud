@@ -116,7 +116,7 @@ let soundArmed = false;
 
 function placeChip() {
   const chip = document.getElementById('sound-chip');
-  if (chip) chip.hidden = soundArmed || !setupVisible || !table || table.state.phase !== 'lobby';
+  if (chip) chip.hidden = soundArmed || !table || table.state.phase !== 'lobby';
 }
 
 function skeleton() {
@@ -286,7 +286,7 @@ function paintBoard() {
     tweenScore(document.getElementById(`score-${index}`), state.scores[index]);
     document.getElementById(`face-${index}`).textContent = state.faceoffNames[index] || '';
   });
-  const missedRound = state.phase === 'award';
+  const missedRound = state.phase === 'award' && state.award?.reason !== 'hold';
   document.querySelectorAll('.plaque').forEach((plaque) => {
     const index = Number(plaque.dataset.i);
     const answer = round.answers[index];

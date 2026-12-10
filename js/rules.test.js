@@ -305,8 +305,17 @@ describe('face-off, strikes, and stealing', () => {
     assert.equal(held.award.reason, 'hold');
     assert.equal(held.award.team, 1);
     assert.equal(held.award.total, 20);
+    assert.equal(held.revealed[1], false);
     assert.deepEqual(held.scores, [0, 20]);
     assert.equal(awardWord('hold'), 'No steal');
+
+    const shown = reduce(held, { type: 'reveal', rank: 1 }, short);
+    assert.equal(shown.phase, 'award');
+    assert.equal(shown.revealed[1], true);
+    assert.equal(shown.award.total, 20);
+    assert.deepEqual(shown.scores, [0, 20]);
+    assert.equal(reduce(shown, { type: 'reveal', rank: 1 }, short), shown);
+    assert.equal(reduce(stolen, { type: 'reveal', rank: 1 }, short), stolen);
   });
 
   it('rotates face-off players and ends the show', () => {

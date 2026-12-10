@@ -205,10 +205,27 @@ function passView() {
 
 function awardView() {
   const last = game.roundIndex >= show.rounds.length - 1;
+  const round = currentRound(game, show);
+  const leftovers = game.award?.reason === 'hold';
+  const hidden = leftovers
+    ? round.answers.map((answer, index) => ({ answer, index })).filter(({ index }) => !game.revealed[index])
+    : [];
+  const list = hidden.length
+    ? `<div class="list" id="list">${hidden.map(({ answer, index }) => `<button type="button" class="answer" data-act="reveal" data-rank="${index}">
+        <span class="ap">${answer.points}</span>
+        <span><b>${esc(answer.text)}</b></span>
+      </button>`).join('')}</div>`
+    : '';
+  const hint = leftovers
+    ? (hidden.length
+      ? 'Tap each leftover answer. The TV flips it and plays the sound. Those points were not scored.'
+      : 'The leftover answers are on the TV. They were not scored.')
+    : 'Dim answers on the TV were still on the board. They were not scored.';
   return shell(`
     ${scoreRow()}
     <h2 class="prompt">${esc(statusLine(game, show))}</h2>
-    <p class="hint">Dim answers on the TV were still on the board. They were not scored.</p>
+    <p class="hint">${hint}</p>
+    ${list}
   `, `<div class="dock"><button type="button" class="go" data-act="next">${last ? 'See the winner' : 'Next round'}</button></div>`);
 }
 

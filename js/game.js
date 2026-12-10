@@ -180,7 +180,8 @@ function pass(state, action, show) {
 }
 
 function reveal(state, action, show) {
-  if (state.phase !== 'play') return state;
+  const leftovers = state.phase === 'award' && state.award?.reason === 'hold';
+  if (state.phase !== 'play' && !leftovers) return state;
   const round = currentRound(state, show);
   const rank = Number(action.rank);
   if (!Number.isInteger(rank) || rank < 0 || rank >= round.answers.length) return state;
@@ -188,6 +189,7 @@ function reveal(state, action, show) {
   const revealed = state.revealed.slice();
   revealed[rank] = true;
   const next = copy(state, { revealed });
+  if (leftovers) return next;
   if (allRevealed(next, show)) return give(next, show, state.control, 'sweep');
   return next;
 }
