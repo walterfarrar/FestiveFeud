@@ -65,16 +65,36 @@ body.board {
 #app { position: relative; z-index: 2; }
 #sound-chip {
   position: fixed;
-  z-index: 7;
-  top: 28px;
-  right: 16px;
+  z-index: 8;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
   border: 0;
   border-radius: 999px;
   background: var(--gold);
   color: var(--ink);
   font-weight: 800;
-  padding: 10px 14px;
+  font-size: clamp(28px, 4vw, 56px);
+  padding: 22px 40px;
 }
+#sound-chip[hidden] { display: none; }
+.already-banner {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  background: rgba(4, 10, 8, 0.28);
+  color: var(--gold);
+  font-family: Fraunces, Georgia, serif;
+  font-size: clamp(42px, 7vw, 96px);
+  font-weight: 600;
+  text-align: center;
+  pointer-events: none;
+}
+.already-banner[hidden] { display: none; }
+.already-banner.go { animation: slam 1.5s ease both; }
 
 .hero, .finale { text-align: center; }
 .eyebrow {
@@ -560,9 +580,10 @@ body.host #app { width: 100%; margin: 0; }
 .duo button.out { opacity: 0.55; }
 .duo.big button, button.play, button.pass { min-height: 72px; font-size: 22px; text-align: center; }
 button.play { background: var(--pine); color: white; }
-button.pass, button.strike { background: var(--cranberry); color: white; text-align: center; }
-button.strike { font-size: 22px; letter-spacing: 0.08em; min-height: 64px; }
-.dock { position: sticky; bottom: 0; }
+button.pass, button.strike, button.already { background: var(--cranberry); color: white; text-align: center; }
+button.strike, button.already { font-size: 22px; letter-spacing: 0.04em; min-height: 64px; }
+button.already { background: #8a5a12; }
+.dock { position: sticky; bottom: 0; display: flex; flex-direction: column; gap: 8px; }
 .host input {
   width: 100%;
   border: 0;

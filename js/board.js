@@ -1,5 +1,5 @@
 import QRCode from 'qrcode';
-import { play, resume, setSoundEnabled, soundEnabled } from './audio.js';
+import { play, unlock } from './audio.js';
 import { formatCode, makeCode } from './codes.js';
 import { SESSION_HOURS, SESSION_KEY, SHEET_URL } from './config.js';
 import {
@@ -82,6 +82,11 @@ function dispatch(action) {
     push();
     return;
   }
+  if (action?.type === 'already') {
+    play('duh');
+    flashAlready();
+    return;
+  }
   const before = table.state;
   table.dispatch(action);
   if (table.state === before) return;
@@ -116,7 +121,7 @@ let soundArmed = false;
 
 function placeChip() {
   const chip = document.getElementById('sound-chip');
-  if (chip) chip.hidden = soundArmed || !table || table.state.phase !== 'lobby';
+  if (chip) chip.hidden = soundArmed;
 }
 
 function skeleton() {
@@ -153,7 +158,6 @@ function lobbySkeleton() {
     h('div', { class: 'actions backstage' },
       h('button', { type: 'button', class: 'gold', 'data-act': 'fullscreen' }, 'Fill the TV'),
       h('button', { type: 'button', class: 'gold', 'data-act': 'host' }, 'Open the host on this computer'),
-      h('button', { type: 'button', class: 'cream', 'data-act': 'sound', id: 'sound-button' }, soundEnabled() ? 'Sound on' : 'Sound off'),
       h('button', { type: 'button', class: 'cream', 'data-act': 'reload' }, 'Reload the sheet'),
       h('button', { type: 'button', class: 'ghost', 'data-act': 'new-code' }, 'New room code'),
     ),
@@ -257,8 +261,6 @@ function paintLobby() {
   const url = new URL('host.html', window.location.href);
   const hostLine = document.getElementById('host-url');
   if (hostLine) hostLine.textContent = `${url.host}${url.pathname}`;
-  const sound = document.getElementById('sound-button');
-  if (sound) sound.textContent = soundEnabled() ? 'Sound on' : 'Sound off';
 }
 
 function paintDone() {
@@ -380,6 +382,20 @@ function missPicks(state) {
 }
 
 const STRIKE_X = '<svg viewBox="0 0 100 100" aria-hidden="true"><path fill="#ff4040" d="M18 14h18l14 18 14-18h18L54 42l22 28H58L50 58 42 70H22L44 42 18 14z"/></svg>';
+
+function flashAlready() {
+  const banner = document.getElementById('already');
+  if (!banner) return;
+  banner.hidden = false;
+  banner.classList.remove('go');
+  void banner.offsetWidth;
+  banner.classList.add('go');
+  clearTimeout(banner.hideTimer);
+  banner.hideTimer = setTimeout(() => {
+    banner.hidden = true;
+    banner.classList.remove('go');
+  }, 1600);
+}
 
 function flashStrike(count) {
   const frame = document.getElementById('frame');
@@ -547,10 +563,11 @@ async function boot() {
 }
 
 document.addEventListener('pointerdown', () => {
+  if (soundArmed) return;
   soundArmed = true;
-  resume().then(() => play('open'));
+  unlock();
   placeChip();
-}, { once: true });
+});
 
 document.addEventListener('click', (event) => {
   const button = event.target.closest('[data-act]');
@@ -560,12 +577,6 @@ document.addEventListener('click', (event) => {
   if (act === 'host') openHost();
   if (act === 'reload') reloadShow();
   if (act === 'new-code') resetRoom();
-  if (act === 'sound') {
-    setSoundEnabled(!soundEnabled());
-    const label = document.getElementById('sound-button');
-    if (label) label.textContent = soundEnabled() ? 'Sound on' : 'Sound off';
-    if (soundEnabled()) play('open');
-  }
 });
 
 window.addEventListener('beforeunload', (event) => {

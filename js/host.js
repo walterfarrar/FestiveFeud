@@ -296,9 +296,12 @@ function playView() {
   const miss = faceoff
     ? (who ? `<button type="button" class="miss" data-act="miss">Not on the board for ${esc(who)}</button>` : '')
     : (steal ? '<button type="button" class="miss" data-act="steal-miss">Not on the board</button>' : '');
+  const already = '<button type="button" class="already" data-act="already">Already on the board</button>';
   const dock = game.phase === 'play'
-    ? '<div class="dock"><button type="button" class="strike" data-act="strike">Strike</button></div>'
-    : (miss ? `<div class="dock">${miss}</div>` : '');
+    ? `<div class="dock"><button type="button" class="strike" data-act="strike">Strike</button>${already}</div>`
+    : (game.phase === 'steal'
+      ? `<div class="dock">${miss}${already}</div>`
+      : (miss ? `<div class="dock">${miss}</div>` : ''));
   const pot = roundPot(game, show);
   const mult = round.multiplier > 1 ? ` · scores ×${round.multiplier}` : '';
   const prompt = faceoff ? faceoffPrompt() : statusLine(game, show);
@@ -377,6 +380,7 @@ app.addEventListener('click', (event) => {
     again: { type: 'again' },
     reload: { type: 'reload' },
     strike: { type: 'strike' },
+    already: { type: 'already' },
     reveal: { type: 'reveal', rank: Number(button.dataset.rank) },
     steal: { type: 'steal', rank: Number(button.dataset.rank) },
     'steal-miss': { type: 'steal', rank: null },

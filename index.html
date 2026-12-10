@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,600&family=Outfit:wght@500;700;800&display=swap">
-  <link rel="stylesheet" href="css/game.css?v=13">
+  <link rel="stylesheet" href="css/game.css?v=14">
 </head>
 <body class="board">
   <div class="lights" id="lights" aria-hidden="true"></div>
@@ -18,7 +18,8 @@
   <div class="slam" id="slam" hidden>
     <div class="slam-row" id="slam-row"></div>
   </div>
-  <button id="sound-chip" type="button">Tap for sound</button>
+  <p class="already-banner" id="already" hidden>Already on the board</p>
+  <button id="sound-chip" type="button">Tap the screen</button>
   <main id="app">
     <section class="lobby boot">
       <header class="hero">
@@ -29,6 +30,6 @@
     </section>
   </main>
   <noscript>Festive Feud needs JavaScript. It is the whole show.</noscript>
-  <script type="module" src="dist/board.js?v=13"></script>
+  <script type="module" src="dist/board.js?v=14"></script>
 </body>
 </html>
