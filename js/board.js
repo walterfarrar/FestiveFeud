@@ -102,9 +102,13 @@ function render() {
 
 let soundArmed = false;
 
+function hostIsIn() {
+  return Boolean(hostSeen) && Date.now() - hostSeen <= 18000;
+}
+
 function placeChip() {
   const chip = document.getElementById('sound-chip');
-  if (chip) chip.hidden = soundArmed || !table || table.state.phase !== 'lobby';
+  if (chip) chip.hidden = soundArmed || hostIsIn() || !table || table.state.phase !== 'lobby';
 }
 
 function skeleton() {
@@ -128,7 +132,7 @@ function lobbySkeleton() {
         roster(0),
         roster(1),
       ),
-      h('aside', { class: 'pair' },
+      h('aside', { class: 'pair backstage' },
         h('div', { id: 'qr', class: 'qr' }),
         h('div', {},
           h('p', { class: 'pair-kicker' }, 'On the host phone, scan or open'),
@@ -138,14 +142,14 @@ function lobbySkeleton() {
         ),
       ),
     ),
-    h('div', { class: 'actions' },
+    h('div', { class: 'actions backstage' },
       h('button', { type: 'button', class: 'gold', 'data-act': 'fullscreen' }, 'Fill the TV'),
       h('button', { type: 'button', class: 'gold', 'data-act': 'host' }, 'Open the host on this computer'),
       h('button', { type: 'button', class: 'cream', 'data-act': 'sound', id: 'sound-button' }, soundEnabled() ? 'Sound on' : 'Sound off'),
       h('button', { type: 'button', class: 'cream', 'data-act': 'reload' }, 'Reload the sheet'),
       h('button', { type: 'button', class: 'ghost', 'data-act': 'new-code' }, 'New room code'),
     ),
-    h('footer', { class: 'lobby-foot' },
+    h('footer', { class: 'lobby-foot backstage' },
       h('p', { id: 'source-line' }, sourceMessage(show)),
       show.source.playersFromSheet ? null : h('p', { class: 'hint' }, 'Dasher, Buddy, and the rest are sample names. Change them on the Players tab.'),
       h('details', {},
@@ -204,7 +208,7 @@ function boardSkeleton() {
       h('div', { class: 'marks', id: 'marks' },
         ...Array.from({ length: show.strikes }, (_, index) => h('i', { class: 'mark', 'data-i': index })),
       ),
-      h('div', { class: 'foot-tools' },
+      h('div', { class: 'foot-tools backstage' },
         h('i', { id: 'link-dot', class: 'dot' }),
         h('button', { type: 'button', class: 'ghost', 'data-act': 'host' }, 'Host'),
       ),
@@ -235,7 +239,7 @@ function doneSkeleton() {
       ),
     ),
     h('p', { class: 'status', id: 'done-note' }, 'The host phone can start a rematch.'),
-    h('div', { class: 'actions' },
+    h('div', { class: 'actions backstage' },
       h('button', { type: 'button', class: 'gold', 'data-act': 'host' }, 'Open the host on this computer'),
     ),
   );
@@ -399,6 +403,8 @@ function paintLink() {
   else text = 'Host phone is in';
   if (el) el.textContent = text;
   if (dot) dot.classList.toggle('on', Boolean(hostSeen) && !quiet);
+  document.body.classList.toggle('host-in', hostIsIn());
+  placeChip();
 }
 
 async function drawQr() {
