@@ -6,6 +6,7 @@ import {
   awardWord,
   createTable,
   currentRound,
+  faceoffUp,
   multiplierLabel,
   roundPot,
   statusLine,
@@ -24,6 +25,7 @@ let epoch = '';
 let seq = 0;
 let relays = 0;
 let hostSeen = 0;
+let setupVisible = true;
 let viewKey = '';
 let prior = null;
 
@@ -46,6 +48,7 @@ function saveSession() {
     hash: show.hash,
     state: table.state,
     history: table.history,
+    setup: setupVisible,
   }));
 }
 
@@ -61,6 +64,7 @@ function push() {
     sentAt: Date.now(),
     hash: show.hash,
     state: table.state,
+    setup: setupVisible,
   });
   saveSession();
 }
@@ -68,6 +72,14 @@ function push() {
 function dispatch(action) {
   if (action?.type === 'reload') {
     if (table.state.phase === 'lobby' || table.state.phase === 'done') reloadShow();
+    return;
+  }
+  if (action?.type === 'setup') {
+    const visible = action.visible !== false;
+    if (visible === setupVisible) return;
+    setupVisible = visible;
+    paintLink();
+    push();
     return;
   }
   const before = table.state;
@@ -102,13 +114,9 @@ function render() {
 
 let soundArmed = false;
 
-function hostIsIn() {
-  return Boolean(hostSeen) && Date.now() - hostSeen <= 18000;
-}
-
 function placeChip() {
   const chip = document.getElementById('sound-chip');
-  if (chip) chip.hidden = soundArmed || hostIsIn() || !table || table.state.phase !== 'lobby';
+  if (chip) chip.hidden = soundArmed || !setupVisible || !table || table.state.phase !== 'lobby';
 }
 
 function skeleton() {
@@ -319,6 +327,8 @@ function paintBoard() {
 }
 
 function hotTeam(state) {
+  const up = faceoffUp(state);
+  if (up != null) return up;
   if (state.phase === 'play' || state.phase === 'pass') return state.control;
   if (state.phase === 'steal' && (state.control === 0 || state.control === 1)) return 1 - state.control;
   if (state.phase === 'award' && state.award) return state.award.team;
@@ -403,7 +413,7 @@ function paintLink() {
   else text = 'Host phone is in';
   if (el) el.textContent = text;
   if (dot) dot.classList.toggle('on', Boolean(hostSeen) && !quiet);
-  document.body.classList.toggle('host-in', hostIsIn());
+  document.body.classList.toggle('setup-hidden', !setupVisible);
   placeChip();
 }
 
@@ -489,6 +499,7 @@ async function boot() {
     code = saved.code;
     epoch = saved.epoch;
     seq = saved.seq || 0;
+    setupVisible = saved.setup !== false;
   } else {
     code = makeCode(6);
     epoch = makeCode(4);

@@ -1,13 +1,13 @@
 import { parseJoin } from './codes.js';
 import { SHEET_URL } from './config.js';
-import { currentRound, roundPot, statusLine } from './game.js';
+import { currentRound, faceoffUp, roundPot, statusLine } from './game.js';
 import { esc, html, raw } from './html.js';
 import { loadShow } from './sheet.js';
 import { sourceMessage } from './show.js';
 import { pair } from './sync.js';
 
 const app = document.querySelector('#app');
-const ui = { filter: '', team: 0, confirm: '' };
+const ui = { filter: '', team: null, confirm: '' };
 
 let show = null;
 let game = null;
@@ -22,13 +22,15 @@ let lastStateAt = 0;
 let tvHash = '';
 let fetchedFor = '';
 let paintKey = '';
+let setupVisible = true;
 
 function norm(value) {
   return String(value || '').toLowerCase().replace(/[’‘]/g, "'").replace(/[^a-z0-9]+/g, ' ').trim();
 }
 
 function targetTeam() {
-  if (game?.phase === 'faceoff' && game.picks[ui.team] && !game.picks[1 - ui.team]) return 1 - ui.team;
+  const up = faceoffUp(game);
+  if (up != null) return up;
   return ui.team;
 }
 
@@ -61,8 +63,12 @@ function consider(message) {
   epochLock = message.epoch;
   lastStateAt = Date.now();
   tvHash = message.hash;
+  if (typeof message.setup === 'boolean') setupVisible = message.setup;
   const next = message.state;
-  if (!game || next.phase !== game.phase || next.roundIndex !== game.roundIndex) ui.filter = '';
+  if (!game || next.phase !== game.phase || next.roundIndex !== game.roundIndex) {
+    ui.filter = '';
+    if (next.phase === 'faceoff') ui.team = null;
+  }
   game = next;
   accept();
 }
@@ -72,7 +78,7 @@ async function accept() {
     fetchedFor = tvHash;
     show = await loadShow();
   }
-  const key = JSON.stringify(game) + tvHash;
+  const key = JSON.stringify(game) + tvHash + String(setupVisible);
   if (key === paintKey) {
     paintLink();
     return;
@@ -130,6 +136,7 @@ function shell(body, dock = '') {
         </div>
       </div>`
     : '<button type="button" class="texty" data-act="quit">Quit to lobby</button>';
+  const tools = `${setupButton()}${quit}`;
   return `<div class="remote">
     <header class="bar">
       <span class="dot" id="link-dot"></span>
@@ -139,7 +146,7 @@ function shell(body, dock = '') {
     ${mismatch()}
     ${body}
     ${dock}
-    ${quit}
+    ${tools}
   </div>`;
 }
 
@@ -166,6 +173,7 @@ function lobbyView() {
     <p>${show.boardLabel} · ${show.rounds.length} rounds · ${show.strikes} misses</p>
     <p class="hint">${sourceMessage(show)}</p>
     <button type="button" class="go" data-act="start">Start the show</button>
+    ${raw(setupButton())}
     <button type="button" class="texty" data-act="reload">Reload the sheet</button>
     <a class="texty" href="${SHEET_URL}" target="_blank" rel="noreferrer">Open the Google Sheet</a>
   </div>`;
@@ -210,15 +218,38 @@ function doneView() {
     <h1>${esc(statusLine(game, show))}</h1>
     ${scoreRow()}
     <button type="button" class="go" data-act="again">Play again</button>
+    ${setupButton()}
     <button type="button" class="texty" data-act="restart">Back to the lobby</button>
   </div>`;
 }
 
+function setupButton() {
+  const label = setupVisible ? 'Hide TV controls' : 'Show TV controls';
+  return `<button type="button" class="texty setup-toggle" data-act="setup">${label}</button>`;
+}
+
 function said(team) {
   const pick = game.picks[team];
-  if (!pick) return 'Tap what they said';
+  if (!pick) {
+    if (faceoffUp(game) === team) return 'Their answer';
+    if (targetTeam() === team) return 'Tap what they said';
+    return 'Rang the bell';
+  }
   if (pick.rank == null) return 'Not on the board';
   return currentRound(game, show).answers[pick.rank].text;
+}
+
+function faceoffPrompt() {
+  const up = faceoffUp(game);
+  if (up != null) return statusLine(game, show);
+  if (targetTeam() == null) return 'Who rang the bell first?';
+  return `What did ${game.faceoffNames[targetTeam()]} say?`;
+}
+
+function faceoffHint() {
+  if (faceoffUp(game) != null) return 'A board answer wins. Another miss, and you choose which family plays.';
+  if (targetTeam() == null) return 'Tap whoever rang first. A board answer wins, and they choose play or pass.';
+  return 'A board answer wins the face-off. The other person answers only after a miss.';
 }
 
 function playView() {
@@ -226,6 +257,7 @@ function playView() {
   const faceoff = game.phase === 'faceoff';
   const steal = game.phase === 'steal';
   const query = norm(ui.filter);
+  const armed = targetTeam();
   const rows = round.answers
     .map((answer, index) => ({ answer, index }))
     .filter(({ answer }) => !query || norm([answer.text, ...answer.aliases].join(' ')).includes(query));
@@ -233,30 +265,32 @@ function playView() {
     const revealed = Boolean(game.revealed[index]);
     const act = faceoff ? 'pick' : (steal ? 'steal' : 'reveal');
     const alias = answer.aliases.length ? `<small>${esc(answer.aliases.join(', '))}</small>` : '';
-    return `<button type="button" class="answer${revealed ? ' done' : ''}" data-act="${act}" data-rank="${index}"${revealed && !faceoff ? ' disabled' : ''}>
+    const waiting = faceoff && armed == null;
+    return `<button type="button" class="answer${revealed ? ' done' : ''}" data-act="${act}" data-rank="${index}"${(revealed && !faceoff) || waiting ? ' disabled' : ''}>
       <span class="ap">${answer.points}</span>
       <span><b>${esc(answer.text)}</b>${alias}</span>
     </button>`;
   }).join('') || '<p class="hint">No answer matches that search.</p>';
-  const armed = targetTeam();
-  const players = faceoff ? `<div class="duo">${[0, 1].map((team) => `<button type="button" class="${armed === team ? 'armed' : ''}" data-act="arm" data-team="${team}">
+  const players = faceoff ? `<div class="duo">${[0, 1].map((team) => `<button type="button" class="${armed === team ? 'armed' : ''}${game.picks[team]?.rank == null && game.picks[team] ? ' out' : ''}" data-act="arm" data-team="${team}">
       <b>${esc(game.faceoffNames[team])}</b>
       <small>${esc(said(team))}</small>
     </button>`).join('')}</div>` : '';
-  const who = faceoff ? game.faceoffNames[armed] : '';
+  const who = faceoff && armed != null ? game.faceoffNames[armed] : '';
   const miss = faceoff
-    ? `<button type="button" class="miss" data-act="miss">Not on the board for ${esc(who)}</button>`
+    ? (who ? `<button type="button" class="miss" data-act="miss">Not on the board for ${esc(who)}</button>` : '')
     : (steal ? '<button type="button" class="miss" data-act="steal-miss">Not on the board</button>' : '');
   const dock = game.phase === 'play'
     ? '<div class="dock"><button type="button" class="strike" data-act="strike">Strike</button></div>'
     : (miss ? `<div class="dock">${miss}</div>` : '');
   const pot = roundPot(game, show);
   const mult = round.multiplier > 1 ? ` · scores ×${round.multiplier}` : '';
+  const prompt = faceoff ? faceoffPrompt() : statusLine(game, show);
+  const note = faceoff ? faceoffHint() : `${pot} on the board${mult}`;
   return shell(`
     ${scoreRow()}
-    <p class="prompt">${esc(statusLine(game, show))}</p>
+    <p class="prompt">${esc(prompt)}</p>
     <h2 class="question">${esc(round.question)}</h2>
-    <p class="hint">${pot} on the board${esc(mult)}</p>
+    <p class="hint">${esc(note)}</p>
     ${players}
     <input id="filter" type="search" placeholder="Search the answers" enterkeyhint="search" autocomplete="off" value="${esc(ui.filter)}">
     <div class="list" id="list">${list}</div>
@@ -286,7 +320,9 @@ app.addEventListener('click', (event) => {
   if (!button || button.disabled) return;
   const act = button.dataset.act;
   if (act === 'arm') {
-    ui.team = Number(button.dataset.team);
+    const team = Number(button.dataset.team);
+    if (game?.phase === 'faceoff' && game.picks[team]) return;
+    ui.team = team;
     render();
     return;
   }
@@ -300,9 +336,19 @@ app.addEventListener('click', (event) => {
     render();
     return;
   }
+  if (act === 'setup') {
+    send({ type: 'setup', visible: !setupVisible });
+    return;
+  }
   if (act === 'quit-yes' || act === 'restart') {
     ui.confirm = '';
     send({ type: 'restart' });
+    return;
+  }
+  if (act === 'pick' || act === 'miss') {
+    const team = targetTeam();
+    if (team !== 0 && team !== 1) return;
+    send({ type: 'pick', team, rank: act === 'miss' ? null : Number(button.dataset.rank) });
     return;
   }
   const actions = {
@@ -314,8 +360,6 @@ app.addEventListener('click', (event) => {
     again: { type: 'again' },
     reload: { type: 'reload' },
     strike: { type: 'strike' },
-    pick: { type: 'pick', team: targetTeam(), rank: Number(button.dataset.rank) },
-    miss: { type: 'pick', team: targetTeam(), rank: null },
     reveal: { type: 'reveal', rank: Number(button.dataset.rank) },
     steal: { type: 'steal', rank: Number(button.dataset.rank) },
     'steal-miss': { type: 'steal', rank: null },

@@ -1,8 +1,11 @@
+// The face-off is a ring-in. The host marks who hit the bell first.
+// A board answer wins immediately, and that family chooses play or pass.
+// The other player answers only after a miss. If both miss, the host
+// chooses who gets control. Only a winning face-off answer is revealed.
 // Points sit on the board as soon as an answer is revealed, but a team
 // banks them only when the round ends: a sweep, a failed steal, or a
 // successful steal. A successful steal gives the other team the whole pot,
-// including the answer they just named. Only the winning face-off answer
-// is revealed. The other one stays hidden for later.
+// including the answer they just named.
 
 export function currentRound(state, show) {
   return show.rounds[state.roundIndex] || null;
@@ -109,20 +112,34 @@ function finishFaceoff(state, show, team) {
   return next;
 }
 
+export function faceoffUp(state) {
+  if (!state || state.phase !== 'faceoff') return null;
+  const answered = [0, 1].filter((team) => state.picks[team]);
+  if (answered.length === 1 && state.picks[answered[0]].rank == null) return 1 - answered[0];
+  return null;
+}
+
 function resolveFaceoff(state, show) {
   const round = currentRound(state, show);
   const picks = state.picks;
-  if (!picks[0] || !picks[1]) return state;
+  const answered = [0, 1].filter((team) => picks[team]);
+  if (answered.length === 1) {
+    if (picks[answered[0]].rank == null) return state;
+    return finishFaceoff(state, show, answered[0]);
+  }
+  if (answered.length < 2) return state;
   const ranks = [picks[0].rank, picks[1].rank];
-  const points = ranks.map((rank) => (rank == null ? 0 : round.answers[rank].points));
-  if (ranks[0] != null && ranks[0] === ranks[1]) {
+  const hit = ranks.map((rank) => rank != null);
+  if (!hit[0] && !hit[1]) {
+    return copy(state, { phase: 'faceoff-decide', decideReason: 'miss' });
+  }
+  if (hit[0] !== hit[1]) return finishFaceoff(state, show, hit[0] ? 0 : 1);
+  if (ranks[0] === ranks[1]) {
     return copy(state, { phase: 'faceoff-decide', decideReason: 'same' });
   }
+  const points = ranks.map((rank) => round.answers[rank].points);
   if (points[0] === points[1]) {
-    return copy(state, {
-      phase: 'faceoff-decide',
-      decideReason: points[0] === 0 ? 'miss' : 'tie',
-    });
+    return copy(state, { phase: 'faceoff-decide', decideReason: 'tie' });
   }
   return finishFaceoff(state, show, points[0] > points[1] ? 0 : 1);
 }
@@ -293,11 +310,14 @@ export function statusLine(state, show) {
   const team = (index) => show.teams[index].name;
   const [left, right] = state.faceoffNames;
   switch (state.phase) {
-    case 'faceoff':
-      return `${left}  vs  ${right}`;
+    case 'faceoff': {
+      const up = faceoffUp(state);
+      if (up != null) return `${state.faceoffNames[1 - up]} missed. ${state.faceoffNames[up]}, you're up.`;
+      return `Ring in!  ${left}  vs  ${right}`;
+    }
     case 'faceoff-decide':
       if (state.decideReason === 'same') return 'They said the same thing. Who was first?';
-      if (state.decideReason === 'miss') return 'Neither answer is on the board.';
+      if (state.decideReason === 'miss') return 'Neither answer is on the board. Who plays?';
       return 'That face-off is a tie.';
     case 'pass':
       return `${team(state.faceoffWinner)}, play or pass?`;

@@ -116,9 +116,9 @@ body.board {
   gap: clamp(12px, 2vw, 28px);
   align-items: stretch;
 }
-body.host-in .backstage { display: none; }
-body.host-in .lobby { grid-template-rows: auto minmax(0, 1fr); }
-body.host-in .lobby-main { grid-template-columns: 1fr; }
+body.setup-hidden .backstage { display: none; }
+body.setup-hidden .lobby { grid-template-rows: auto minmax(0, 1fr); }
+body.setup-hidden .lobby-main { grid-template-columns: 1fr; }
 .rosters {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -547,7 +547,8 @@ body.host #app { width: 100%; margin: 0; }
 }
 .host button.answer small, .duo small { display: block; color: #6d5b4a; font-weight: 600; }
 .duo button small { color: rgba(255, 246, 228, 0.75); }
-.host button.answer.done { opacity: 0.45; }
+.host button.answer.done,
+.host button.answer:disabled { opacity: 0.45; }
 .host button.miss, .duo button {
   background: #3a222a;
   color: var(--cream);
@@ -556,6 +557,7 @@ body.host #app { width: 100%; margin: 0; }
 }
 .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .duo button.armed { outline: 3px solid var(--gold); }
+.duo button.out { opacity: 0.55; }
 .duo.big button, button.play, button.pass { min-height: 72px; font-size: 22px; text-align: center; }
 button.play { background: var(--pine); color: white; }
 button.pass, button.strike { background: var(--cranberry); color: white; text-align: center; }
@@ -572,6 +574,11 @@ button.strike { font-size: 22px; letter-spacing: 0.08em; min-height: 64px; }
 }
 .warn { color: #ffb3be; margin: 0; }
 .texty { display: block; text-align: center; text-decoration: none; }
+button.setup-toggle {
+  min-height: 48px;
+  border: 1px solid rgba(240, 193, 75, 0.45);
+  border-radius: 14px;
+}
 
 @keyframes fall { to { transform: translateY(115vh); } }
 @keyframes blink { 50% { filter: brightness(1.6); } }

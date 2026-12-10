@@ -7,8 +7,10 @@ import {
   awardWord,
   createTable,
   currentRound,
+  faceoffUp,
   reduce,
   roundPot,
+  statusLine,
 } from './game.js';
 import {
   buildShow,
@@ -189,46 +191,48 @@ describe('face-off, strikes, and stealing', () => {
     return reduce({ ...createTable(show).state }, { type: 'start' }, show);
   }
 
-  it('reveals only the higher face-off answer and holds the points', () => {
+  it('gives the face-off to whoever rang in with a board answer', () => {
     let state = start();
-    state = reduce(state, { type: 'pick', team: 0, rank: 0 }, show);
-    state = reduce(state, { type: 'pick', team: 1, rank: 1 }, show);
+    assert.equal(faceoffUp(state), null);
+    assert.match(statusLine(state, show), /Ring in/);
+    state = reduce(state, { type: 'pick', team: 1, rank: 4 }, show);
     assert.equal(state.phase, 'pass');
-    assert.equal(state.faceoffWinner, 0);
-    assert.equal(state.faceoffNames[0], 'Dasher');
-    assert.deepEqual(state.revealed[0], true);
-    assert.equal(state.revealed[1], false);
-    assert.equal(roundPot(state, show), 30);
+    assert.equal(state.faceoffWinner, 1);
+    assert.equal(state.faceoffNames[1], 'Buddy');
+    assert.equal(state.revealed[4], true);
+    assert.equal(state.revealed.filter(Boolean).length, 1);
+    assert.equal(roundPot(state, show), currentRound(state, show).answers[4].points);
     assert.deepEqual(state.scores, [0, 0]);
-    const ignored = reduce(state, { type: 'reveal', rank: 2 }, show);
+    const ignored = reduce(state, { type: 'pick', team: 0, rank: 0 }, show);
     assert.equal(ignored, state);
   });
 
-  it('asks the host to break a tie, a match, or a double miss', () => {
-    let tie = start();
-    tie = reduce(tie, { type: 'pick', team: 0, rank: 7 }, show);
-    tie = reduce(tie, { type: 'pick', team: 1, rank: 8 }, show);
-    assert.equal(tie.phase, 'faceoff-decide');
-    assert.equal(tie.decideReason, 'tie');
-    tie = reduce(tie, { type: 'faceoffWinner', team: 1 }, show);
-    assert.equal(tie.revealed[8], true);
-    assert.equal(tie.revealed[7], false);
-    assert.equal(roundPot(tie, show), currentRound(tie, show).answers[8].points);
+  it('lets the other player answer only after a miss', () => {
+    let state = start();
+    state = reduce(state, { type: 'pick', team: 0, rank: null }, show);
+    assert.equal(state.phase, 'faceoff');
+    assert.equal(faceoffUp(state), 1);
+    assert.equal(state.revealed.every((on) => !on), true);
+    assert.match(statusLine(state, show), /Dasher missed\. Buddy, you're up/);
+    state = reduce(state, { type: 'pick', team: 1, rank: 3 }, show);
+    assert.equal(state.phase, 'pass');
+    assert.equal(state.faceoffWinner, 1);
+    assert.equal(state.revealed[3], true);
+    assert.equal(state.revealed.filter(Boolean).length, 1);
+  });
 
-    let same = start();
-    same = reduce(same, { type: 'pick', team: 0, rank: 0 }, show);
-    same = reduce(same, { type: 'pick', team: 1, rank: 0 }, show);
-    assert.equal(same.decideReason, 'same');
-    same = reduce(same, { type: 'faceoffWinner', team: 1 }, show);
-    assert.equal(same.revealed.filter(Boolean).length, 1);
-
+  it('asks the host who plays when neither answer is on the board', () => {
     let miss = start();
     miss = reduce(miss, { type: 'pick', team: 0, rank: null }, show);
     miss = reduce(miss, { type: 'pick', team: 1, rank: null }, show);
+    assert.equal(miss.phase, 'faceoff-decide');
     assert.equal(miss.decideReason, 'miss');
+    assert.match(statusLine(miss, show), /Who plays/);
     miss = reduce(miss, { type: 'faceoffWinner', team: 0 }, show);
     assert.equal(miss.phase, 'pass');
+    assert.equal(miss.faceoffWinner, 0);
     assert.equal(roundPot(miss, show), 0);
+    assert.equal(miss.revealed.every((on) => !on), true);
   });
 
   it('banks a sweep for the team in control, times the round multiplier', () => {
