@@ -168,7 +168,7 @@ function lobbySkeleton() {
 
 function roster(index) {
   const team = show.teams[index];
-  return h('article', { class: `roster team-${index}` },
+  return h('article', { class: `roster team-${index}`, style: `--players:${Math.max(team.players.length, 1)}` },
     h('h2', {}, team.name),
     h('ol', {}, ...team.players.map((name) => h('li', {}, name))),
   );
