@@ -288,19 +288,17 @@ function paintBoard() {
     tweenScore(document.getElementById(`score-${index}`), state.scores[index]);
     document.getElementById(`face-${index}`).textContent = state.faceoffNames[index] || '';
   });
-  const missedRound = state.phase === 'award' && state.award?.reason !== 'hold';
   document.querySelectorAll('.plaque').forEach((plaque) => {
     const index = Number(plaque.dataset.i);
     const answer = round.answers[index];
     const revealed = Boolean(state.revealed[index]);
-    const showText = revealed || missedRound;
     const was = plaque.dataset.on === '1';
-    plaque.dataset.on = showText ? '1' : '0';
+    plaque.dataset.on = revealed ? '1' : '0';
     plaque.classList.toggle('shown', revealed);
-    plaque.classList.toggle('missed', missedRound && !revealed);
+    plaque.classList.remove('missed');
     const label = plaque.querySelector('.label');
     const points = plaque.querySelector('.pts');
-    if (showText) {
+    if (revealed) {
       label.textContent = answer.text;
       points.textContent = String(answer.points);
       if (!was) {

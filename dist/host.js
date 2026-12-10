@@ -51,7 +51,7 @@ var tr=Object.defineProperty;var nr=(e,t,r)=>t in e?tr(e,t,{enumerable:!0,config
       <button type="button" class="play" data-act="play">Play</button>
       <button type="button" class="pass" data-act="pass">Pass</button>
     </div>
-  `)}function Eo(){let e=m.roundIndex>=H.rounds.length-1,t=He(m,H),r=m.award?.reason==="hold",n=r?t.answers.map((a,i)=>({answer:a,index:i})).filter(({index:a})=>!m.revealed[a]):[],o=n.length?`<div class="list" id="list">${n.map(({answer:a,index:i})=>`<button type="button" class="answer" data-act="reveal" data-rank="${i}">
+  `)}function Eo(){let e=m.roundIndex>=H.rounds.length-1,t=He(m,H),r=m.award?.reason==="hold"||m.award?.reason==="steal",n=r?t.answers.map((a,i)=>({answer:a,index:i})).filter(({index:a})=>!m.revealed[a]):[],o=n.length?`<div class="list" id="list">${n.map(({answer:a,index:i})=>`<button type="button" class="answer" data-act="reveal" data-rank="${i}">
         <span class="ap">${a.points}</span>
         <span><b>${q(a.text)}</b></span>
       </button>`).join("")}</div>`:"",s=r?n.length?"Tap each leftover answer. The TV flips it and plays the sound. Those points were not scored.":"The leftover answers are on the TV. They were not scored.":"Dim answers on the TV were still on the board. They were not scored.";return at(`

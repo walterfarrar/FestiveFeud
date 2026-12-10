@@ -206,7 +206,7 @@ function passView() {
 function awardView() {
   const last = game.roundIndex >= show.rounds.length - 1;
   const round = currentRound(game, show);
-  const leftovers = game.award?.reason === 'hold';
+  const leftovers = game.award?.reason === 'hold' || game.award?.reason === 'steal';
   const hidden = leftovers
     ? round.answers.map((answer, index) => ({ answer, index })).filter(({ index }) => !game.revealed[index])
     : [];

@@ -180,7 +180,7 @@ function pass(state, action, show) {
 }
 
 function reveal(state, action, show) {
-  const leftovers = state.phase === 'award' && state.award?.reason === 'hold';
+  const leftovers = state.phase === 'award' && (state.award?.reason === 'hold' || state.award?.reason === 'steal');
   if (state.phase !== 'play' && !leftovers) return state;
   const round = currentRound(state, show);
   const rank = Number(action.rank);

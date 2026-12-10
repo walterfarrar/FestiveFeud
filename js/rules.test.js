@@ -319,6 +319,32 @@ describe('face-off, strikes, and stealing', () => {
     assert.deepEqual(shown.scores, [0, 20]);
     assert.equal(reduce(shown, { type: 'reveal', rank: 1 }, short), shown);
     assert.equal(reduce(stolen, { type: 'reveal', rank: 1 }, short), stolen);
+
+    const wide = playableShow({
+      strikes: 1,
+      rounds: [{
+        question: 'Name a treat',
+        multiplier: 2,
+        answers: [
+          { text: 'Cookie', points: 10, aliases: [] },
+          { text: 'Fudge', points: 8, aliases: [] },
+          { text: 'Pie', points: 4, aliases: [] },
+        ],
+      }],
+    });
+    let taken = reduce(createTable(wide).state, { type: 'start' }, wide);
+    taken = reduce(taken, { type: 'pick', team: 0, rank: 0 }, wide);
+    taken = reduce(taken, { type: 'pass', choice: 'pass' }, wide);
+    taken = reduce(taken, { type: 'strike' }, wide);
+    taken = reduce(taken, { type: 'steal', rank: 1 }, wide);
+    assert.equal(taken.award.reason, 'steal');
+    assert.equal(taken.revealed[2], false);
+    assert.equal(taken.award.total, 36);
+    const rest = reduce(taken, { type: 'reveal', rank: 2 }, wide);
+    assert.equal(rest.phase, 'award');
+    assert.equal(rest.revealed[2], true);
+    assert.equal(rest.award.total, 36);
+    assert.deepEqual(rest.scores, [36, 0]);
   });
 
   it('rotates face-off players and ends the show', () => {
