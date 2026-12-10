@@ -455,15 +455,51 @@ body.host {
   background: #140c10;
   color: var(--cream);
 }
-body.host #app { width: min(520px, 100%); margin: 0 auto; }
+body.host #app { width: 100%; margin: 0; }
 .remote {
   width: 100%;
   height: 100dvh;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: calc(12px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom));
+  gap: clamp(10px, 1.4vh, 16px);
+  padding: calc(12px + env(safe-area-inset-top)) clamp(14px, 3vw, 40px) calc(14px + env(safe-area-inset-bottom));
+}
+@media (min-width: 700px) {
+  body.host .join h1 { font-size: clamp(64px, 7vw, 112px); }
+  body.host .code { font-size: clamp(64px, 9vw, 120px); }
+  body.host .prompt { font-size: clamp(24px, 2.6vw, 36px); }
+  body.host .question { font-size: clamp(28px, 3.2vw, 48px); }
+  body.host .mini b { font-size: clamp(36px, 4vw, 56px); }
+  body.host .mini span { font-size: 15px; }
+  body.host .rosters { width: 100%; gap: clamp(12px, 2vw, 28px); }
+  body.host .rosters section {
+    background: #2a151c;
+    border-radius: 20px;
+    padding: clamp(16px, 2vh, 32px) clamp(18px, 2vw, 36px);
+  }
+  body.host .rosters h2 {
+    margin: 0 0 10px;
+    font-size: clamp(24px, 3vw, 40px);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  body.host .rosters ol {
+    margin: 0;
+    padding-left: 1.15em;
+    font-size: clamp(22px, 3vw, 44px);
+    line-height: 1.2;
+  }
+  body.host .list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-content: start;
+    gap: 12px;
+  }
+  body.host button.answer { min-height: 72px; font-size: 22px; }
+  body.host button.answer .ap { font-size: 30px; }
+  body.host button.strike,
+  body.host .duo.big button { min-height: 88px; font-size: 28px; }
 }
 .join { justify-content: center; }
 .join h1 { margin: 0; font-size: 48px; line-height: 0.9; }
