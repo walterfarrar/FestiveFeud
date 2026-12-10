@@ -81,7 +81,7 @@ body.board {
   margin: 0;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  font-size: 13px;
+  font-size: clamp(14px, 2vh, 26px);
   color: var(--gold);
 }
 .hero h1, .finale h2, .join h1, .wordmark {
@@ -89,16 +89,16 @@ body.board {
   font-weight: 600;
 }
 .hero h1 {
-  margin: 0 0 0.08em;
-  font-size: clamp(72px, min(13vw, 18vh), 220px);
-  line-height: 0.86;
+  margin: 0 0 0.06em;
+  font-size: clamp(88px, min(16vw, 22vh), 280px);
+  line-height: 0.84;
 }
 .hero h1 em, .wordmark em, .join h1 em {
   font-style: italic;
   color: var(--gold);
 }
 .chips, .hint, .link-status, .pair-kicker { color: rgba(255, 246, 228, 0.82); }
-.chips { margin: 0.35em 0 0; font-weight: 700; font-size: clamp(14px, 1.6vh, 22px); }
+.chips { margin: 0.2em 0 0; font-weight: 700; font-size: clamp(16px, 2.4vh, 32px); }
 
 .lobby {
   height: 100dvh;
@@ -145,8 +145,8 @@ body.board .roster {
   font-size: clamp(16px, 2vw, 26px);
 }
 body.board .roster h2 {
-  font-size: clamp(28px, 4.2vh, 64px);
-  margin-bottom: clamp(8px, 1.5vh, 24px);
+  font-size: clamp(36px, 6vh, 88px);
+  margin-bottom: clamp(4px, 1vh, 16px);
 }
 body.board .roster ol {
   flex: 1;
@@ -155,9 +155,9 @@ body.board .roster ol {
   justify-content: space-evenly;
   min-height: 0;
   margin: 0;
-  padding-left: 1.15em;
-  font-size: clamp(22px, calc(46vh / var(--players, 4)), 84px);
-  line-height: 1.05;
+  padding-left: 1.05em;
+  font-size: clamp(32px, calc(58vh / var(--players, 4)), 128px);
+  line-height: 1.02;
 }
 body.board .roster li {
   overflow: hidden;
@@ -562,14 +562,14 @@ button.strike { font-size: 22px; letter-spacing: 0.08em; min-height: 64px; }
   .scoreboard { grid-template-columns: 1fr 1fr; }
   .brand-block { grid-column: 1 / -1; }
   .pair { justify-items: center; text-align: center; }
-  .hero h1 { font-size: clamp(52px, 14vw, 88px); }
+  .hero h1 { font-size: clamp(56px, 16vw, 110px); }
   body.board .rosters { grid-template-columns: 1fr; }
-  body.board .roster ol { font-size: clamp(20px, calc(22vh / var(--players, 4)), 48px); }
+  body.board .roster ol { font-size: clamp(24px, calc(28vh / var(--players, 4)), 64px); }
 }
 @media (max-height: 760px) {
   .lobby { padding-top: 16px; gap: 8px; }
-  .hero h1 { font-size: clamp(56px, 14vh, 120px); }
-  body.board .roster h2 { font-size: clamp(22px, 4vh, 40px); }
+  .hero h1 { font-size: clamp(64px, 18vh, 180px); }
+  body.board .roster h2 { font-size: clamp(28px, 5vh, 64px); }
   .qr { width: 150px; }
 }
 @media (prefers-reduced-motion: reduce) {
