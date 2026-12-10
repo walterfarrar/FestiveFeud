@@ -2,8 +2,16 @@ import { SHEET_ID } from './config.js';
 import { buildShow, gridFromGviz } from './show.js';
 
 const TABS = ['Settings', 'Players', 'Rounds', 'Answers'];
+// The ranked answers were pasted onto this tab before it could be renamed.
+const ANSWERS_GID = '579880690';
 
-function fetchGrid(tab) {
+function looksLikeAnswers(grid) {
+  if (!grid || !grid.length) return false;
+  const headers = grid[0].map((header) => String(header || '').trim().toLowerCase());
+  return headers.includes('answer') && (headers.includes('rank') || headers.includes('points'));
+}
+
+function fetchQuery(query) {
   return new Promise((resolve) => {
     const script = document.createElement('script');
     let settled = false;
@@ -24,10 +32,13 @@ function fetchGrid(tab) {
     };
     const timer = setTimeout(() => finish({ reached: false, grid: null }), 8000);
     script.onerror = () => finish({ reached: false, grid: null });
-    const stamp = Date.now();
-    script.src = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&headers=1&sheet=${encodeURIComponent(tab)}&_=${stamp}`;
+    script.src = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&headers=1&${query}&_=${Date.now()}`;
     document.head.appendChild(script);
   });
+}
+
+function fetchGrid(tab) {
+  return fetchQuery(`sheet=${encodeURIComponent(tab)}`);
 }
 
 export async function loadShow() {
@@ -37,6 +48,11 @@ export async function loadShow() {
     const result = await fetchGrid(tab);
     online = online || result.reached;
     grids[tab] = result.grid;
+  }
+  if (!looksLikeAnswers(grids.Answers)) {
+    const byId = await fetchQuery(`gid=${ANSWERS_GID}`);
+    online = online || byId.reached;
+    if (looksLikeAnswers(byId.grid)) grids.Answers = byId.grid;
   }
   return buildShow({
     settingsGrid: grids.Settings,
