@@ -278,6 +278,8 @@ function playView() {
   const rows = round.answers
     .map((answer, index) => ({ answer, index }))
     .filter(({ answer }) => !query || norm([answer.text, ...answer.aliases].join(' ')).includes(query));
+  const boardRows = Math.ceil(round.answers.length / 2);
+  const columns = !query && round.answers.length > 5;
   const list = rows.map(({ answer, index }) => {
     const revealed = Boolean(game.revealed[index]);
     const act = faceoff ? 'pick' : (steal ? 'steal' : 'reveal');
@@ -313,7 +315,7 @@ function playView() {
     <p class="hint">${esc(note)}</p>
     ${players}
     <input id="filter" type="search" placeholder="Search the answers" enterkeyhint="search" autocomplete="off" value="${esc(ui.filter)}">
-    <div class="list" id="list">${list}</div>
+    <div class="list${columns ? ' columns' : ''}" id="list"${columns ? ` style="--rows:${boardRows}"` : ''}>${list}</div>
   `, dock);
 }
 
