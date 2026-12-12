@@ -315,12 +315,12 @@ button.brand-reset {
   text-align: center;
   font-family: Fraunces, Georgia, serif;
   font-weight: 600;
-  font-size: clamp(20px, 2.8vh, 40px);
+  font-size: clamp(28px, 4.2vh, 52px);
   line-height: 1.08;
   background: var(--cream);
   color: var(--ink);
   border-radius: 16px;
-  padding: 6px 14px;
+  padding: 8px 18px;
 }
 .status {
   margin: 0;
