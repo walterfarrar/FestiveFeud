@@ -280,7 +280,20 @@ button.ghost, button.texty {
   line-height: 0.9;
 }
 .score { margin: 2px 0; font-size: clamp(32px, 5.6vh, 72px); }
-.face { margin: 0; color: var(--gold); min-height: 1.2em; font-size: clamp(14px, 2vh, 22px); }
+.team .team-name {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6em;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.team .team-name .up {
+  color: var(--gold);
+  letter-spacing: 0.04em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.team .team-name .up:empty { display: none; }
 .brand-block { text-align: center; align-self: center; }
 .wordmark { margin: 0; font-size: clamp(22px, 3vh, 40px); }
 button.brand-reset {
@@ -571,6 +584,7 @@ body.host #app { width: 100%; margin: 0; }
 .mini span { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
 .mini b { font-size: 28px; }
 .mini .hot span { color: var(--gold); }
+.mini span em { font-style: normal; color: var(--gold); }
 .prompt, .host .question {
   margin: 0;
   font-size: 20px;

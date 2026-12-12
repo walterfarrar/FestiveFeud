@@ -1,5 +1,5 @@
 import { SHEET_URL } from './config.js';
-import { currentRound, faceoffUp, gameInfo, gamesLabel, roundPot, statusLine } from './game.js';
+import { currentRound, faceoffUp, gameInfo, gamesLabel, onStage, roundPot, statusLine } from './game.js';
 import { esc, html, raw } from './html.js';
 import { bodyOf, compareCopies } from './merge.js';
 import { loadShow } from './sheet.js';
@@ -138,10 +138,12 @@ function view() {
 
 function scoreRow() {
   const hot = hotIndex();
-  return `<div class="mini">
-    <div class="${hot === 0 ? 'hot' : ''}"><span>${esc(show.teams[0].name)}</span><b>${game.scores[0]}</b></div>
-    <div class="${hot === 1 ? 'hot' : ''}"><span>${esc(show.teams[1].name)}</span><b>${game.scores[1]}</b></div>
-  </div>`;
+  const names = onStage(game, show);
+  const side = (team) => {
+    const who = names[team] ? ` · <em>${esc(names[team])}</em>` : '';
+    return `<div class="${hot === team ? 'hot' : ''}"><span>${esc(show.teams[team].name)}${who}</span><b>${game.scores[team]}</b></div>`;
+  };
+  return `<div class="mini">${side(0)}${side(1)}</div>`;
 }
 
 function mismatch() {

@@ -8,6 +8,7 @@ import {
   gameInfo,
   gamesLabel,
   multiplierLabel,
+  onStage,
   roundPot,
   statusLine,
 } from './game.js';
@@ -253,9 +254,8 @@ function boardSkeleton() {
 
 function teamCard(index) {
   return h('div', { class: `team team-${index}`, id: `team-${index}` },
-    h('p', { class: 'team-name' }, show.teams[index].name),
+    h('p', { class: 'team-name' }, h('span', {}, show.teams[index].name), h('span', { class: 'up', id: `face-${index}` })),
     h('p', { class: 'score', id: `score-${index}` }, '0'),
-    h('p', { class: 'face', id: `face-${index}` }),
   );
 }
 
@@ -304,13 +304,14 @@ function paintBoard() {
   status.textContent = statusLine(state, show);
   status.classList.toggle('award', state.phase === 'award');
   const hot = hotTeam(state);
+  const names = onStage(state, show);
   [0, 1].forEach((index) => {
     const card = document.getElementById(`team-${index}`);
     card.classList.toggle('hot', hot === index);
     card.classList.toggle('duel', state.phase === 'faceoff' || state.phase === 'faceoff-decide');
     card.classList.toggle('ahead', state.scores[index] > state.scores[1 - index]);
     tweenScore(document.getElementById(`score-${index}`), state.scores[index]);
-    document.getElementById(`face-${index}`).textContent = state.faceoffNames[index] || '';
+    document.getElementById(`face-${index}`).textContent = names[index] || '';
   });
   document.querySelectorAll('.plaque').forEach((plaque) => {
     const index = Number(plaque.dataset.i);

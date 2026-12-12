@@ -11,6 +11,7 @@ import {
   faceoffUp,
   gameInfo,
   gamesLabel,
+  onStage,
   playerName,
   reduce,
   roundPot,
@@ -397,6 +398,49 @@ describe('face-off, strikes, and stealing', () => {
     assert.equal(roundPot(table.state, show), 30);
     table.dispatch({ type: 'undo' });
     assert.equal(table.state.phase, 'pass');
+  });
+});
+
+describe('who is answering', () => {
+  const show = playableShow();
+  const teamOf = (team) => show.teams[team].players;
+
+  it('shows both face-off players, then only the family that won', () => {
+    let state = reduce(createTable(show).state, { type: 'start' }, show);
+    assert.deepEqual(onStage(state, show), [teamOf(0)[0], teamOf(1)[0]]);
+    state = reduce(state, { type: 'pick', team: 0, rank: 0 }, show);
+    assert.equal(state.phase, 'pass');
+    assert.deepEqual(onStage(state, show), [teamOf(0)[0], null]);
+  });
+
+  it('moves to the next family member after the face-off winner plays, and on down the line', () => {
+    let state = reduce(createTable(show).state, { type: 'start' }, show);
+    state = reduce(state, { type: 'pick', team: 0, rank: 0 }, show);
+    state = reduce(state, { type: 'pass', choice: 'play' }, show);
+    assert.deepEqual(onStage(state, show), [teamOf(0)[1], null]);
+    assert.match(statusLine(state, show), new RegExp(`${teamOf(0)[1]}'s turn`));
+    state = reduce(state, { type: 'reveal', rank: 1 }, show);
+    assert.deepEqual(onStage(state, show), [teamOf(0)[2], null]);
+    state = reduce(state, { type: 'strike' }, show);
+    assert.deepEqual(onStage(state, show), [teamOf(0)[3], null]);
+  });
+
+  it('starts the other family after their own face-off player when control is passed', () => {
+    let state = reduce(createTable(show).state, { type: 'start' }, show);
+    state = reduce(state, { type: 'pick', team: 0, rank: 0 }, show);
+    state = reduce(state, { type: 'pass', choice: 'pass' }, show);
+    assert.deepEqual(onStage(state, show), [null, teamOf(1)[1]]);
+  });
+
+  it('names only the stealing family during a steal', () => {
+    let state = reduce(createTable(show).state, { type: 'start' }, show);
+    state = reduce(state, { type: 'pick', team: 0, rank: 0 }, show);
+    state = reduce(state, { type: 'pass', choice: 'play' }, show);
+    for (let i = 0; i < show.strikes; i += 1) state = reduce(state, { type: 'strike' }, show);
+    assert.equal(state.phase, 'steal');
+    assert.deepEqual(onStage(state, show), [null, teamOf(1)[1]]);
+    state = reduce(state, { type: 'steal', rank: null }, show);
+    assert.deepEqual(onStage(state, show), [null, null]);
   });
 });
 

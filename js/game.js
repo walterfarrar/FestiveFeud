@@ -63,6 +63,7 @@ export function createGame() {
     roundIndex: 0,
     scores: [0, 0],
     nextPlayer: [0, 0],
+    turn: [0, 0],
     faceoffNames: ['', ''],
     picks: [null, null],
     revealed: [],
@@ -206,7 +207,9 @@ function pass(state, action, show) {
   if (!validTeam(state.faceoffWinner)) return state;
   if (action.choice !== 'play' && action.choice !== 'pass') return state;
   const control = action.choice === 'play' ? state.faceoffWinner : 1 - state.faceoffWinner;
-  const next = copy(state, { phase: 'play', control, strikes: 0 });
+  // Both face-off players have had a turn, so each family starts with the person after them.
+  const turn = [state.nextPlayer[0] + 1, state.nextPlayer[1] + 1];
+  const next = copy(state, { phase: 'play', control, strikes: 0, turn });
   if (allRevealed(next, show)) return give(next, show, control, 'sweep');
   return next;
 }
@@ -220,8 +223,8 @@ function reveal(state, action, show) {
   if (state.revealed[rank]) return state;
   const revealed = state.revealed.slice();
   revealed[rank] = true;
-  const next = copy(state, { revealed });
-  if (leftovers) return next;
+  if (leftovers) return copy(state, { revealed });
+  const next = copy(state, { revealed, turn: passTurn(state) });
   if (allRevealed(next, show)) return give(next, show, state.control, 'sweep');
   return next;
 }
@@ -231,7 +234,35 @@ function strike(state, show) {
   if (!validTeam(state.control)) return state;
   const strikes = state.strikes + 1;
   if (strikes >= show.strikes) return copy(state, { strikes, phase: 'steal' });
-  return copy(state, { strikes });
+  return copy(state, { strikes, turn: passTurn(state) });
+}
+
+function turnsOf(state) {
+  return state.turn || [state.nextPlayer[0] + 1, state.nextPlayer[1] + 1];
+}
+
+function passTurn(state) {
+  const turn = turnsOf(state).slice();
+  turn[state.control] += 1;
+  return turn;
+}
+
+// Who is answering right now, by team. Both face-off players show only during the face-off.
+export function onStage(state, show) {
+  const names = [null, null];
+  if (!state) return names;
+  if (state.phase === 'faceoff' || state.phase === 'faceoff-decide') {
+    return [state.faceoffNames[0] || null, state.faceoffNames[1] || null];
+  }
+  if (state.phase === 'pass' && validTeam(state.faceoffWinner)) {
+    names[state.faceoffWinner] = state.faceoffNames[state.faceoffWinner];
+    return names;
+  }
+  if (!validTeam(state.control)) return names;
+  const team = state.phase === 'play' ? state.control : (state.phase === 'steal' ? 1 - state.control : null);
+  if (team == null) return names;
+  names[team] = playerName(show, team, turnsOf(state)[team]);
+  return names;
 }
 
 function steal(state, action, show) {
@@ -366,9 +397,10 @@ export function statusLine(state, show) {
       return `${team(state.faceoffWinner)}, play or pass?`;
     case 'play': {
       const leftMisses = show.strikes - state.strikes;
-      if (state.strikes === 0) return `${team(state.control)} is playing`;
-      if (leftMisses === 1) return `${team(state.control)}, one miss left`;
-      return `${team(state.control)}, ${leftMisses} misses left`;
+      const who = onStage(state, show)[state.control];
+      if (state.strikes === 0) return `${who}'s turn for ${team(state.control)}`;
+      if (leftMisses === 1) return `${who}'s turn · one miss left`;
+      return `${who}'s turn · ${leftMisses} misses left`;
     }
     case 'steal':
       return `${team(1 - state.control)}, one chance to steal`;
