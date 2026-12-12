@@ -47,7 +47,7 @@ export function pair({ role, onStatus, onCommand, onState, onHello }) {
   const subscription = pool.subscribeMany(RELAYS, {
     kinds: [20000, 30078],
     '#t': [`ff${code}`],
-    since: Math.floor(Date.now() / 1000) - 60 * 60 * 8,
+    since: Math.floor(Date.now() / 1000) - 60 * 3,
   }, {
     onevent(event) {
       try {

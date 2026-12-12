@@ -50,12 +50,21 @@ function send(action) {
 }
 
 function consider(message) {
-  if (!message || message.t !== 'state') return;
-  if (epochLock && message.epoch !== epochLock && message.sentAt < newestSentAt) return;
+  if (!message || message.t !== 'state' || !message.state || !message.epoch) return;
+  const sentAt = Number(message.sentAt) || 0;
+  const seq = Number(message.seq) || 0;
+  if (epochLock && message.epoch !== epochLock) {
+    const onTheShow = game && game.phase !== 'lobby';
+    const otherIsLobby = message.state.phase === 'lobby';
+    const thisScreenIsLive = lastStateAt && Date.now() - lastStateAt < 15000;
+    if (onTheShow && otherIsLobby) return;
+    if (thisScreenIsLive || sentAt <= newestSentAt) return;
+  }
+  if (message.epoch === epochLock && seq <= seqSeen) return;
   if (message.epoch !== epochLock) seqSeen = -1;
-  if (message.seq <= seqSeen) return;
-  seqSeen = message.seq;
-  newestSentAt = message.sentAt;
+  if (seq <= seqSeen) return;
+  seqSeen = seq;
+  newestSentAt = sentAt;
   epochLock = message.epoch;
   lastStateAt = Date.now();
   tvHash = message.hash;
