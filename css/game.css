@@ -136,7 +136,8 @@ body.board {
   gap: clamp(12px, 2vw, 28px);
   align-items: stretch;
 }
-body.setup-hidden .backstage { display: none; }
+body.setup-hidden .backstage,
+body.setup-hidden #sound-chip { display: none !important; }
 body.setup-hidden .lobby { grid-template-rows: auto minmax(0, 1fr); }
 body.setup-hidden .lobby-main { grid-template-columns: 1fr; }
 .rosters {

@@ -122,7 +122,7 @@ let soundArmed = false;
 
 function placeChip() {
   const chip = document.getElementById('sound-chip');
-  if (chip) chip.hidden = soundArmed;
+  if (chip) chip.hidden = soundArmed || !setupVisible;
 }
 
 function skeleton() {
@@ -521,9 +521,10 @@ async function boot() {
       paintLink();
     },
     onCommand(message) {
-      if (message.epoch !== epoch) return;
+      if (!message) return;
       hostSeen = Date.now();
-      dispatch(message.action);
+      const action = message.action;
+      if (action?.type === 'setup' || message.epoch === epoch) dispatch(action);
       paintLink();
     },
   });
