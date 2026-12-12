@@ -1,6 +1,4 @@
-import QRCode from 'qrcode';
 import { play, unlock } from './audio.js';
-import { formatCode, makeCode } from './codes.js';
 import { SESSION_HOURS, SESSION_KEY, SHEET_URL } from './config.js';
 import {
   awardWord,
@@ -20,7 +18,6 @@ const app = document.querySelector('#app');
 let show;
 let table;
 let channel;
-let code = '';
 let epoch = '';
 let seq = 0;
 let relays = 0;
@@ -42,7 +39,6 @@ function readSession() {
 function saveSession() {
   localStorage.setItem(SESSION_KEY, JSON.stringify({
     savedAt: Date.now(),
-    code,
     epoch,
     seq,
     hash: show.hash,
@@ -52,8 +48,15 @@ function saveSession() {
   }));
 }
 
-function hostUrl() {
-  return new URL(`host.html#${code}~${epoch}`, window.location.href).href;
+function hostPage() {
+  return new URL('host.html', window.location.href).href;
+}
+
+function makeEpoch() {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const bytes = new Uint8Array(4);
+  crypto.getRandomValues(bytes);
+  return [...bytes].map((byte) => alphabet[byte % alphabet.length]).join('');
 }
 
 function push() {
@@ -96,7 +99,7 @@ function dispatch(action) {
 
 function skeletonKey() {
   const state = table.state;
-  if (state.phase === 'lobby') return `lobby-${show.hash}-${code}`;
+  if (state.phase === 'lobby') return `lobby-${show.hash}`;
   if (state.phase === 'done') return `done-${show.hash}`;
   const round = currentRound(state, show);
   return `board-${show.hash}-${state.roundIndex}-${round.answers.length}`;
@@ -107,11 +110,9 @@ function render() {
   if (key !== viewKey) {
     viewKey = key;
     app.replaceChildren(skeleton());
-    if (document.getElementById('qr')) drawQr();
   }
-  if (table.state.phase === 'lobby') paintLobby();
-  else if (table.state.phase === 'done') paintDone();
-  else paintBoard();
+  if (table.state.phase === 'done') paintDone();
+  else if (table.state.phase !== 'lobby') paintBoard();
   effects(table.state);
   paintLink();
   placeChip();
@@ -139,27 +140,18 @@ function lobbySkeleton() {
       h('p', { class: 'eyebrow' }, show.tagline || 'A Christmas survey show'),
       h('h1', {}, h('button', { type: 'button', class: 'brand-reset', 'data-act': 'reset' }, h('em', {}, 'Festive'), ' Feud')),
       h('p', { class: 'chips' }, `${board}  ·  ${show.rounds.length} rounds  ·  ${show.strikes} misses`),
+      h('p', { class: 'link-status backstage', id: 'link-status' }, 'Open the host on the iPad'),
     ),
     h('div', { class: 'lobby-main' },
       h('div', { class: 'rosters' },
         roster(0),
         roster(1),
       ),
-      h('aside', { class: 'pair backstage' },
-        h('div', { id: 'qr', class: 'qr' }),
-        h('div', {},
-          h('p', { class: 'pair-kicker' }, 'On the host phone, scan or open'),
-          h('p', { class: 'host-url', id: 'host-url' }),
-          h('p', { class: 'code', id: 'room-code' }, formatCode(code)),
-          h('p', { class: 'link-status', id: 'link-status' }, 'Reaching the pairing service…'),
-        ),
-      ),
     ),
     h('div', { class: 'actions backstage' },
       h('button', { type: 'button', class: 'gold', 'data-act': 'fullscreen' }, 'Fill the TV'),
       h('button', { type: 'button', class: 'gold', 'data-act': 'host' }, 'Open the host on this computer'),
       h('button', { type: 'button', class: 'cream', 'data-act': 'reload' }, 'Reload the sheet'),
-      h('button', { type: 'button', class: 'ghost', 'data-act': 'new-code' }, 'New room code'),
     ),
     h('footer', { class: 'lobby-foot backstage' },
       h('p', { id: 'source-line' }, sourceMessage(show)),
@@ -255,12 +247,6 @@ function doneSkeleton() {
       h('button', { type: 'button', class: 'gold', 'data-act': 'host' }, 'Open the host on this computer'),
     ),
   );
-}
-
-function paintLobby() {
-  const url = new URL('host.html', window.location.href);
-  const hostLine = document.getElementById('host-url');
-  if (hostLine) hostLine.textContent = `${url.host}${url.pathname}`;
 }
 
 function paintDone() {
@@ -433,33 +419,19 @@ function paintLink() {
   const el = document.getElementById('link-status');
   const dot = document.getElementById('link-dot');
   const quiet = hostSeen && Date.now() - hostSeen > 18000;
-  let text = 'Scan the code with the host phone';
-  if (!hostSeen && relays === 0) text = 'Reaching the pairing service…';
-  else if (!hostSeen) text = 'Scan the code with the host phone';
-  else if (quiet) text = 'The host phone went quiet. You can open the host on this computer.';
-  else text = 'Host phone is in';
+  let text = 'Open the host on the iPad';
+  if (!hostSeen && relays === 0) text = 'Reaching the connection…';
+  else if (!hostSeen) text = 'Open the host on the iPad';
+  else if (quiet) text = 'The host went quiet. Open it on the iPad again.';
+  else text = 'Host is in';
   if (el) el.textContent = text;
   if (dot) dot.classList.toggle('on', Boolean(hostSeen) && !quiet);
   document.body.classList.toggle('setup-hidden', !setupVisible);
   placeChip();
 }
 
-async function drawQr() {
-  const holder = document.getElementById('qr');
-  if (!holder) return;
-  try {
-    holder.innerHTML = await QRCode.toString(hostUrl(), {
-      type: 'svg',
-      margin: 1,
-      color: { dark: '#1c140f', light: '#fff6e4' },
-    });
-  } catch {
-    holder.textContent = formatCode(code);
-  }
-}
-
 function openHost() {
-  window.open(hostUrl(), 'festive-feud-host', 'popup,width=440,height=900');
+  window.open(hostPage(), 'festive-feud-host', 'popup,width=440,height=900');
 }
 
 async function reloadShow() {
@@ -474,16 +446,9 @@ async function reloadShow() {
 
 let allowLeave = false;
 
-function resetRoom() {
-  allowLeave = true;
-  localStorage.removeItem(SESSION_KEY);
-  window.location.reload();
-}
-
 function resetToHost() {
   allowLeave = true;
-  localStorage.removeItem(SESSION_KEY);
-  window.location.replace(new URL('host.html', window.location.href).href);
+  window.location.replace(hostPage());
 }
 
 function toggleFull() {
@@ -531,14 +496,12 @@ async function stayAwake() {
 async function boot() {
   decorate();
   const saved = readSession();
-  if (saved?.code && saved?.epoch) {
-    code = saved.code;
+  if (saved?.epoch) {
     epoch = saved.epoch;
     seq = saved.seq || 0;
     setupVisible = saved.setup !== false;
   } else {
-    code = makeCode(6);
-    epoch = makeCode(4);
+    epoch = makeEpoch();
   }
   show = await loadShow();
   if (saved?.state && saved.hash === show.hash) table = createTable(show, saved.state, saved.history);
@@ -547,7 +510,6 @@ async function boot() {
     seq = 0;
   }
   channel = pair({
-    code,
     role: 'board',
     onStatus(status) {
       relays = status.relays;
@@ -588,7 +550,6 @@ document.addEventListener('click', (event) => {
   if (act === 'fullscreen') toggleFull();
   if (act === 'host') openHost();
   if (act === 'reload') reloadShow();
-  if (act === 'new-code') resetRoom();
   if (act === 'reset') resetToHost();
 });
 

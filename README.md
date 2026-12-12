@@ -6,9 +6,9 @@ Open the board: <https://walterfarrar.github.io/FestiveFeud/>
 
 ## Play
 
-1. Open that link on the laptop hooked up to the TV. Tap once so the sound can play, then choose **Fill the TV**.
-2. Scan the code with the host phone, or open the host page and type the 6-character code.
-3. On the phone, tap **Start the show**.
+1. Open that link on the TV. Tap the screen once so the sound can play, then choose **Fill the TV**.
+2. Open the host page on the iPad. It connects to the one game. There is no room code.
+3. On the iPad, tap **Start the show**.
 4. For the face-off, the two players ring real bells. On the phone, tap whoever rang first, then tap what they said. A board answer wins, and only that answer flips over. The other person answers only if the first one missed.
 5. The winning family can **Play** or **Pass**. A face-off miss puts one X on the TV and does not count as one of the round's strikes. If neither answer is on the board, the phone asks you which family gets control.
 6. Tap answers as they name them. Tap **Strike** for a miss. Tap **Already on the board** when they repeat one, which plays the two-note sound and does not add a strike. After the last miss, the other family gets one steal. A missed steal puts one X on the TV.
@@ -34,4 +34,4 @@ Blank templates live in `sheet/`. In the Google Sheet: File → Import → Uploa
 
 The sheet is shared by link, because the public site reads it. Party questions are fine. Do not put private information in it.
 
-Scores stay on the TV for that sitting. They are not written back to the sheet. Closing the board for more than 12 hours starts a fresh room.
+Scores stay on the TV for that sitting. They are not written back to the sheet. Closing the board for more than 12 hours starts a fresh game.

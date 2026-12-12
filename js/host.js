@@ -1,4 +1,3 @@
-import { parseJoin } from './codes.js';
 import { SHEET_URL } from './config.js';
 import { currentRound, faceoffUp, roundPot, statusLine } from './game.js';
 import { esc, html, raw } from './html.js';
@@ -12,8 +11,6 @@ const ui = { filter: '', team: null, confirm: '' };
 let show = null;
 let game = null;
 let channel = null;
-let code = '';
-let pinnedEpoch = '';
 let epochLock = '';
 let seqSeen = -1;
 let newestSentAt = 0;
@@ -54,8 +51,7 @@ function send(action) {
 
 function consider(message) {
   if (!message || message.t !== 'state') return;
-  if (pinnedEpoch && message.epoch !== pinnedEpoch) return;
-  if (!pinnedEpoch && epochLock && message.epoch !== epochLock && message.sentAt < newestSentAt) return;
+  if (epochLock && message.epoch !== epochLock && message.sentAt < newestSentAt) return;
   if (message.epoch !== epochLock) seqSeen = -1;
   if (message.seq <= seqSeen) return;
   seqSeen = message.seq;
@@ -151,11 +147,10 @@ function shell(body, dock = '') {
 }
 
 function waitingView() {
-  const text = relays ? 'Looking for the TV…' : 'Reaching the pairing service…';
+  const text = relays ? 'Looking for the TV…' : 'Connecting to the TV…';
   return html`<div class="remote join">
     <p class="eyebrow">Host phone</p>
     <h1><button type="button" class="brand-reset" data-act="leave"><em>Festive</em> Feud</button></h1>
-    <p class="code">${code}</p>
     <p>${text}</p>
     <p class="hint">Leave the board open on the TV. This phone runs the show, and it is the only screen that shows the answers.</p>
   </div>`;
@@ -319,17 +314,6 @@ function playView() {
   `, dock);
 }
 
-function joinView(error = '') {
-  return html`<form class="remote join">
-    <p class="eyebrow">Host phone</p>
-    <h1><button type="button" class="brand-reset" data-act="leave"><em>Festive</em> Feud</button></h1>
-    <p>Enter the code on the TV.</p>
-    <input name="code" inputmode="text" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="48" placeholder="ABC 123" aria-label="Room code">
-    <p class="warn">${error}</p>
-    <button class="go" type="submit">Join the show</button>
-  </form>`;
-}
-
 function paintLink() {
   const dot = document.getElementById('link-dot');
   if (!dot) return;
@@ -349,7 +333,7 @@ app.addEventListener('click', (event) => {
     return;
   }
   if (act === 'leave') {
-    window.location.replace(new URL('host.html', window.location.href).href);
+    send({ type: 'restart' });
     return;
   }
   if (act === 'quit') {
@@ -401,18 +385,6 @@ app.addEventListener('input', (event) => {
   render();
 });
 
-app.addEventListener('submit', (event) => {
-  event.preventDefault();
-  const parsed = parseJoin(new FormData(event.target).get('code'));
-  if (parsed.code.length !== 6) {
-    const error = event.target.querySelector('.warn');
-    if (error) error.textContent = 'Enter all 6 characters. The code uses no I or O.';
-    return;
-  }
-  window.location.hash = parsed.epoch ? `${parsed.code}~${parsed.epoch}` : parsed.code;
-  window.location.reload();
-});
-
 document.addEventListener('keydown', (event) => {
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
     event.preventDefault();
@@ -433,18 +405,9 @@ async function stayAwake() {
 }
 
 async function boot() {
-  const parsed = parseJoin(window.location.hash);
-  if (parsed.code.length !== 6) {
-    app.innerHTML = joinView();
-    return;
-  }
-  code = parsed.code;
-  pinnedEpoch = parsed.epoch;
-  epochLock = parsed.epoch;
   show = await loadShow();
   app.innerHTML = waitingView();
   channel = pair({
-    code,
     role: 'host',
     onStatus(status) {
       relays = status.relays;

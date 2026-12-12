@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
-import { parseJoin } from './codes.js';
 import { BANK } from './defaults.js';
 import {
   awardWord,
@@ -393,16 +392,5 @@ describe('face-off, strikes, and stealing', () => {
     assert.equal(roundPot(table.state, show), 30);
     table.dispatch({ type: 'undo' });
     assert.equal(table.state.phase, 'pass');
-  });
-});
-
-describe('room codes', () => {
-  it('reads a code typed with spaces or pasted from the host link', () => {
-    assert.deepEqual(parseJoin('k7m 4qp'), { code: 'K7M4QP', epoch: '' });
-    assert.deepEqual(parseJoin('https://example.com/FestiveFeud/host.html#K7M4QP~WXYZ'), {
-      code: 'K7M4QP',
-      epoch: 'WXYZ',
-    });
-    assert.equal(parseJoin('K7M4QO').code, 'K7M4Q');
   });
 });

@@ -10,7 +10,6 @@
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
-    "nostr-tools": "^2.26.1",
-    "qrcode": "^1.5.4"
+    "nostr-tools": "^2.26.1"
   }
 }

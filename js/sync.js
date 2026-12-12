@@ -1,3 +1,4 @@
+import { CHANNEL } from './config.js';
 import { finalizeEvent, generateSecretKey } from 'nostr-tools/pure';
 import { SimplePool } from 'nostr-tools/pool';
 
@@ -12,7 +13,8 @@ function uid() {
   return `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;
 }
 
-export function pair({ code, role, onStatus, onCommand, onState, onHello }) {
+export function pair({ role, onStatus, onCommand, onState, onHello }) {
+  const code = CHANNEL;
   const selfId = uid();
   const secret = generateSecretKey();
   const seen = new Set();
