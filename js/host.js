@@ -40,7 +40,8 @@ function hotIndex() {
 }
 
 function send(action) {
-  if (!channel || !epochLock) return;
+  if (!channel) return;
+  if (!epochLock && action.type !== 'restart') return;
   if (navigator.vibrate) navigator.vibrate(action.type === 'strike' ? 45 : 12);
   channel.publishCommand({
     epoch: epochLock,
@@ -49,16 +50,33 @@ function send(action) {
   });
 }
 
+function resetShow() {
+  epochLock = '';
+  seqSeen = -1;
+  newestSentAt = 0;
+  lastStateAt = 0;
+  wantFreshLobby = true;
+  game = null;
+  paintKey = '';
+  if (show) app.innerHTML = waitingView();
+  send({ type: 'restart' });
+}
+
+let wantFreshLobby = false;
+
 function consider(message) {
   if (!message || message.t !== 'state' || !message.state || !message.epoch) return;
   const sentAt = Number(message.sentAt) || 0;
   const seq = Number(message.seq) || 0;
-  if (epochLock && message.epoch !== epochLock) {
+  if (wantFreshLobby) {
+    if (message.state.phase !== 'lobby') return;
+    wantFreshLobby = false;
+  } else if (epochLock && message.epoch !== epochLock) {
     const onTheShow = game && game.phase !== 'lobby';
     const otherIsLobby = message.state.phase === 'lobby';
     const thisScreenIsLive = lastStateAt && Date.now() - lastStateAt < 15000;
-    if (onTheShow && otherIsLobby) return;
-    if (thisScreenIsLive || sentAt <= newestSentAt) return;
+    if (onTheShow && otherIsLobby && thisScreenIsLive) return;
+    if (sentAt <= newestSentAt) return;
   }
   if (message.epoch === epochLock && seq <= seqSeen) return;
   if (message.epoch !== epochLock) seqSeen = -1;
@@ -161,7 +179,7 @@ function waitingView() {
     <p class="eyebrow">Host phone</p>
     <h1><button type="button" class="brand-reset" data-act="leave"><em>Festive</em> Feud</button></h1>
     <p>${text}</p>
-    <p class="hint">Leave the board open on the TV. This phone runs the show, and it is the only screen that shows the answers.</p>
+    <p class="hint">Tap Festive Feud to send the TV back to the team list.</p>
   </div>`;
 }
 
@@ -177,6 +195,7 @@ function lobbyView() {
     <p>${show.boardLabel} · ${show.rounds.length} rounds · ${show.strikes} misses</p>
     <p class="hint">${sourceMessage(show)}</p>
     <button type="button" class="go" data-act="start">Start the show</button>
+    <button type="button" class="texty" data-act="leave">Start the TV over</button>
     ${raw(setupButton())}
     <button type="button" class="texty" data-act="reload">Reload the sheet</button>
     <a class="texty" href="${SHEET_URL}" target="_blank" rel="noreferrer">Open the Google Sheet</a>
@@ -341,8 +360,9 @@ app.addEventListener('click', (event) => {
     render();
     return;
   }
-  if (act === 'leave') {
-    send({ type: 'restart' });
+  if (act === 'leave' || act === 'quit-yes' || act === 'restart') {
+    ui.confirm = '';
+    resetShow();
     return;
   }
   if (act === 'quit') {
@@ -357,11 +377,6 @@ app.addEventListener('click', (event) => {
   }
   if (act === 'setup') {
     send({ type: 'setup', visible: !setupVisible });
-    return;
-  }
-  if (act === 'quit-yes' || act === 'restart') {
-    ui.confirm = '';
-    send({ type: 'restart' });
     return;
   }
   if (act === 'pick' || act === 'miss') {

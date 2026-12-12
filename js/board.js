@@ -524,7 +524,7 @@ async function boot() {
       if (!message) return;
       hostSeen = Date.now();
       const action = message.action;
-      if (action?.type === 'setup' || message.epoch === epoch) dispatch(action);
+      if (action?.type === 'setup' || action?.type === 'restart' || message.epoch === epoch) dispatch(action);
       paintLink();
     },
   });
