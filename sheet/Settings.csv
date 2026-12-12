@@ -5,4 +5,5 @@ team_1_name,Reindeer,Team on the left
 team_2_name,Elves,Team on the right
 answer_count,10,"How many top answers each question shows, from 1 to 10"
 strikes,3,Misses before the other team can steal
-rounds_to_play,6,How many rounds to play. Blank means every question.
+rounds_to_play,6,How many questions to use in all. Blank means every question.
+rounds_per_game,3,Rounds in each game. At the end of a game the host can play the next one.

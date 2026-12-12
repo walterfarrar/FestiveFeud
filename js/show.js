@@ -31,6 +31,9 @@ const SETTING_KEYS = {
   rounds: 'roundsToPlay',
   number_of_rounds: 'roundsToPlay',
   num_rounds: 'roundsToPlay',
+  rounds_per_game: 'roundsPerGame',
+  rounds_in_a_game: 'roundsPerGame',
+  game_length: 'roundsPerGame',
 };
 
 const PLAYER_KEYS = new Set([
@@ -88,6 +91,7 @@ export function showHash(show) {
   const payload = JSON.stringify({
     title: show.title,
     strikes: show.strikes,
+    roundsPerGame: show.roundsPerGame,
     teams: show.teams,
     rounds: show.rounds,
   });
@@ -108,6 +112,7 @@ function freshBank() {
     answerCount: BANK.answerCount,
     strikes: BANK.strikes,
     roundsToPlay: BANK.roundsToPlay,
+    roundsPerGame: BANK.roundsPerGame,
     roundsExplicit: false,
     rounds: BANK.rounds.map((round) => ({
       question: round.question,
@@ -211,6 +216,16 @@ function applyKey(bank, rawKey, rawVal, warnings) {
     }
     if (value < 1 || value > 5) warnings.push(`strikes ${value} was kept between 1 and 5.`);
     bank.strikes = clampInt(value, 1, 5);
+    return;
+  }
+  if (field === 'roundsPerGame') {
+    const value = num(rawVal);
+    if (!text) return;
+    if (value == null || value < 1) {
+      warnings.push('rounds_per_game should be a number, like 3.');
+      return;
+    }
+    bank.roundsPerGame = Math.floor(value);
     return;
   }
   const token = text.toLowerCase();
@@ -384,6 +399,7 @@ function finalize(bank, warnings) {
     fallback.answerCount = answerCount;
     fallback.strikes = strikes;
     fallback.roundsToPlay = bank.roundsToPlay;
+    fallback.roundsPerGame = bank.roundsPerGame;
     return finalize(fallback, warnings);
   }
 
@@ -409,6 +425,7 @@ function finalize(bank, warnings) {
     tagline: String(bank.tagline || '').slice(0, 80),
     answerCount,
     strikes,
+    roundsPerGame: Math.min(Math.max(1, bank.roundsPerGame || rounds.length), rounds.length),
     teams,
     rounds,
     warnings,
@@ -489,7 +506,8 @@ export function templateGrids() {
     ['team_2_name', BANK.teamNames[1], 'Team on the right'],
     ['answer_count', BANK.answerCount, 'How many top answers each question shows, from 1 to 10'],
     ['strikes', BANK.strikes, 'Misses before the other team can steal'],
-    ['rounds_to_play', BANK.roundsToPlay, 'How many rounds to play. Blank means every question.'],
+    ['rounds_to_play', BANK.roundsToPlay, 'How many questions to use in all. Blank means every question.'],
+    ['rounds_per_game', BANK.roundsPerGame, 'Rounds in each game. At the end of a game the host can play the next one.'],
   ];
   const players = [['team', 'name', 'order']];
   BANK.players.forEach((names, team) => {

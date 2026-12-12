@@ -1,5 +1,5 @@
 import { SHEET_URL } from './config.js';
-import { currentRound, faceoffUp, roundPot, statusLine } from './game.js';
+import { currentRound, faceoffUp, gameInfo, gamesLabel, roundPot, statusLine } from './game.js';
 import { esc, html, raw } from './html.js';
 import { bodyOf, compareCopies } from './merge.js';
 import { loadShow } from './sheet.js';
@@ -192,7 +192,7 @@ function lobbyView() {
     <p class="eyebrow">Host phone</p>
     <h1><button type="button" class="brand-reset" data-act="leave">${esc(show.title)}</button></h1>
     <div class="rosters">${raw(teams)}</div>
-    <p>${show.boardLabel} · ${show.rounds.length} rounds · ${show.strikes} misses</p>
+    <p>${show.boardLabel} · ${gamesLabel(show)} · ${show.strikes} misses</p>
     <p class="hint">${sourceMessage(show)}</p>
     <button type="button" class="go" data-act="start">Start the show</button>
     <button type="button" class="texty" data-act="leave">Start the TV over</button>
@@ -227,7 +227,7 @@ function passView() {
 }
 
 function awardView() {
-  const last = game.roundIndex >= show.rounds.length - 1;
+  const last = game.roundIndex >= gameInfo(game, show).last;
   const round = currentRound(game, show);
   const leftovers = game.award?.reason === 'hold' || game.award?.reason === 'steal';
   const hidden = leftovers
@@ -253,11 +253,16 @@ function awardView() {
 }
 
 function doneView() {
+  const info = gameInfo(game, show);
+  const eyebrow = info.total > 1 ? `Game ${info.number} of ${info.total} is over` : "That's the show";
+  let again = 'Play again';
+  if (info.hasNext) again = `Play game ${info.number + 1}`;
+  else if (info.total > 1) again = 'Play again from game 1';
   return `<div class="remote join">
-    <p class="eyebrow">That's the show</p>
+    <p class="eyebrow">${esc(eyebrow)}</p>
     <h1>${esc(statusLine(game, show))}</h1>
     ${scoreRow()}
-    <button type="button" class="go" data-act="again">Play again</button>
+    <button type="button" class="go" data-act="again">${esc(again)}</button>
     ${setupButton()}
     <button type="button" class="texty" data-act="restart">Back to the lobby</button>
   </div>`;

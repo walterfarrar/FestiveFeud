@@ -9,6 +9,9 @@ import {
   createTable,
   currentRound,
   faceoffUp,
+  gameInfo,
+  gamesLabel,
+  playerName,
   reduce,
   roundPot,
   statusLine,
@@ -394,6 +397,60 @@ describe('face-off, strikes, and stealing', () => {
     assert.equal(roundPot(table.state, show), 30);
     table.dispatch({ type: 'undo' });
     assert.equal(table.state.phase, 'pass');
+  });
+});
+
+describe('games of three rounds', () => {
+  const show = playableShow();
+
+  function finishRound(state) {
+    let next = reduce(state, { type: 'pick', team: 0, rank: 0 }, show);
+    next = reduce(next, { type: 'pass', choice: 'play' }, show);
+    next = reduce(next, { type: 'strike' }, show);
+    next = reduce(next, { type: 'strike' }, show);
+    next = reduce(next, { type: 'strike' }, show);
+    next = reduce(next, { type: 'steal', rank: null }, show);
+    assert.equal(next.phase, 'award');
+    return reduce(next, { type: 'next' }, show);
+  }
+
+  it('splits six questions into two games of three', () => {
+    assert.equal(show.rounds.length, 6);
+    assert.equal(show.roundsPerGame, 3);
+    assert.equal(gamesLabel(show), '2 games of 3 rounds');
+  });
+
+  it('ends the first game after three rounds, then plays the next three with a fresh score', () => {
+    let state = reduce(createTable(show).state, { type: 'start' }, show);
+    state = finishRound(state);
+    state = finishRound(state);
+    assert.equal(state.roundIndex, 2);
+    state = finishRound(state);
+    assert.equal(state.phase, 'done');
+    assert.ok(state.scores[0] > 0);
+    assert.equal(gameInfo(state, show).hasNext, true);
+
+    state = reduce(state, { type: 'again' }, show);
+    assert.equal(state.phase, 'faceoff');
+    assert.equal(state.roundIndex, 3);
+    assert.deepEqual(state.scores, [0, 0]);
+    assert.equal(gameInfo(state, show).number, 2);
+    assert.equal(gameInfo(state, show).roundNumber, 1);
+    assert.notEqual(state.faceoffNames[0], playerName(show, 0, 0));
+
+    state = finishRound(finishRound(finishRound(state)));
+    assert.equal(state.phase, 'done');
+    assert.equal(gameInfo(state, show).hasNext, false);
+    state = reduce(state, { type: 'again' }, show);
+    assert.equal(state.roundIndex, 0);
+  });
+
+  it('reads rounds_per_game from the sheet', () => {
+    const grids = templateGrids();
+    grids.Settings = grids.Settings.map((row) => (row[0] === 'rounds_per_game' ? ['rounds_per_game', 2, ''] : row));
+    const sheetShow = buildShow({ settingsGrid: grids.Settings, online: true });
+    assert.equal(sheetShow.roundsPerGame, 2);
+    assert.equal(gamesLabel(sheetShow), '3 games of 2 rounds');
   });
 });
 

@@ -5,6 +5,8 @@ import {
   createTable,
   currentRound,
   faceoffUp,
+  gameInfo,
+  gamesLabel,
   multiplierLabel,
   roundPot,
   statusLine,
@@ -168,7 +170,7 @@ function lobbySkeleton() {
     h('header', { class: 'hero' },
       h('p', { class: 'eyebrow' }, show.tagline || 'A Christmas survey show'),
       h('h1', {}, h('button', { type: 'button', class: 'brand-reset', 'data-act': 'reset' }, h('em', {}, 'Festive'), ' Feud')),
-      h('p', { class: 'chips' }, `${board}  ·  ${show.rounds.length} rounds  ·  ${show.strikes} misses`),
+      h('p', { class: 'chips' }, `${board}  ·  ${gamesLabel(show)}  ·  ${show.strikes} misses`),
       h('p', { class: 'link-status backstage', id: 'link-status' }, 'Open the host on the iPad'),
     ),
     h('div', { class: 'lobby-main' },
@@ -189,7 +191,7 @@ function lobbySkeleton() {
         h('summary', {}, 'Change names, rounds, and how many answers show'),
         h('div', { class: 'help' },
           h('p', {}, 'The Google Sheet is the control panel. Reload this TV after you edit it.'),
-          h('p', {}, 'answer_count is how many top answers are on the board, from 1 to 10. rounds_to_play is how many questions you play. Add or remove rows on Players to change who is playing, and set their team to 1 or 2.'),
+          h('p', {}, 'answer_count is how many top answers are on the board, from 1 to 10. rounds_to_play is how many questions you use in all, and rounds_per_game splits them into games, 3 to a game unless you set it. Add or remove rows on Players to change who is playing, and set their team to 1 or 2.'),
           h('p', {}, 'Rank 1 is the top answer. A round can set its own answer_count, or leave that cell blank to use the setting.'),
           h('p', {}, h('a', { href: SHEET_URL, target: '_blank', rel: 'noreferrer' }, 'Open the Google Sheet')),
           show.warnings.length ? h('ul', {}, ...show.warnings.slice(0, 5).map((warning) => h('li', {}, warning))) : null,
@@ -259,7 +261,7 @@ function teamCard(index) {
 
 function doneSkeleton() {
   return h('section', { class: 'finale' },
-    h('p', { class: 'eyebrow' }, 'The survey is closed'),
+    h('p', { class: 'eyebrow', id: 'done-eyebrow' }, 'The survey is closed'),
     h('h2', { id: 'winner' }, 'Merry Christmas'),
     h('div', { class: 'final-scores' },
       h('div', {},
@@ -280,7 +282,12 @@ function doneSkeleton() {
 
 function paintDone() {
   const state = table.state;
+  const game = gameInfo(state, show);
   document.getElementById('winner').textContent = statusLine(state, show);
+  document.getElementById('done-eyebrow').textContent = game.total > 1 ? `Game ${game.number} of ${game.total} is over` : 'The survey is closed';
+  document.getElementById('done-note').textContent = game.hasNext
+    ? `The host phone can start game ${game.number + 1}.`
+    : 'The host phone can start a rematch.';
   tweenScore(document.getElementById('final-0'), state.scores[0]);
   tweenScore(document.getElementById('final-1'), state.scores[1]);
 }
@@ -288,7 +295,9 @@ function paintDone() {
 function paintBoard() {
   const state = table.state;
   const round = currentRound(state, show);
-  document.getElementById('round').textContent = `Round ${state.roundIndex + 1} of ${show.rounds.length}`;
+  const game = gameInfo(state, show);
+  const roundText = `Round ${game.roundNumber} of ${game.rounds}`;
+  document.getElementById('round').textContent = game.total > 1 ? `Game ${game.number} · ${roundText}` : roundText;
   document.getElementById('mult').textContent = multiplierLabel(round.multiplier);
   document.getElementById('question').textContent = round.question;
   const status = document.getElementById('status');

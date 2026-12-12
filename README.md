@@ -14,6 +14,7 @@ Open the board: <https://walterfarrar.github.io/FestiveFeud/>
 6. Tap answers as they name them. Tap **Strike** for a miss. Tap **Already on the board** when they repeat one, which plays the two-note sound and does not add a strike. After the last miss, the other family gets one steal. A missed steal puts one X on the TV.
 7. Points sit on the board during the round. A family banks them only if they clear the board, keep them after a missed steal, or steal the round themselves. After either kind of steal, tap the remaining answers one at a time. They flip on the TV and are not added to the score.
 8. **Undo** fixes a mis-tap.
+9. A game is 3 rounds. When it ends, the TV shows the winner and the phone offers **Play game 2**, which uses the next 3 questions and starts both scores at zero. After the last game, the phone offers to play again from game 1.
 
 If the phone cannot reach the TV, choose **Open the host on this computer**. That window shows the answers, so use it only when the family is not looking at that screen.
 
@@ -25,12 +26,12 @@ The [Google Sheet](https://docs.google.com/spreadsheets/d/137K_I463hQ1ViWwJuw319
 
 | Tab | What it controls |
 | --- | --- |
-| Settings | Title, team names, `answer_count` (1–10), `rounds_to_play`, `strikes` (1–5) |
+| Settings | Title, team names, `answer_count` (1–10), `rounds_to_play`, `rounds_per_game`, `strikes` (1–5) |
 | Players | One row per person. `team` is 1 or 2. `order` is the face-off order. Add or remove rows to change the number of players. |
 | Rounds | One question per row, plus a point multiplier. Leave `answer_count` blank to use the Settings value, or set it for that question only. |
 | Answers | Rank 1 is the top answer. Points are the survey score. The board follows rank. `also_accept` lists other ways to say it. |
 
-`answer_count` is how many top answers appear. The built-in questions include 10, and the board starts at the top 10. Set it to 8 or 5 for bigger plaques. `rounds_to_play` is how many questions you play, from the top of the Rounds tab. Blank means all of them. The built-in game plays 6 of the 10 questions.
+`answer_count` is how many top answers appear. The built-in questions include 10, and the board starts at the top 10. Set it to 8 or 5 for bigger plaques. `rounds_to_play` is how many questions you use in all, from the top of the Rounds tab. Blank means all of them. `rounds_per_game` splits those questions into games, and is 3 when the sheet leaves it out. With 6 questions, that is two games of 3. The built-in show uses 6 of its 10 questions.
 
 Blank templates live in `sheet/`. In the Google Sheet: File → Import → Upload, and import each CSV as its own tab. Row 1 must stay the header row, and the tab names must stay Settings, Players, Rounds, and Answers.
 

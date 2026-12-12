@@ -11,6 +11,37 @@ export function currentRound(state, show) {
   return show.rounds[state.roundIndex] || null;
 }
 
+// The sheet's questions are dealt out in games of roundsPerGame. Each game keeps its own score.
+export function perGame(show) {
+  return Math.max(1, Math.floor(show.roundsPerGame || show.rounds.length));
+}
+
+export function gameCount(show) {
+  return Math.max(1, Math.ceil(show.rounds.length / perGame(show)));
+}
+
+export function gameInfo(state, show) {
+  const size = perGame(show);
+  const first = state?.gameStart || 0;
+  const last = Math.min(first + size, show.rounds.length) - 1;
+  return {
+    number: Math.floor(first / size) + 1,
+    total: gameCount(show),
+    first,
+    last,
+    rounds: last - first + 1,
+    roundNumber: (state?.roundIndex ?? first) - first + 1,
+    hasNext: last + 1 < show.rounds.length,
+  };
+}
+
+export function gamesLabel(show) {
+  const games = gameCount(show);
+  const size = perGame(show);
+  if (games === 1) return `${show.rounds.length} ${show.rounds.length === 1 ? 'round' : 'rounds'}`;
+  return `${games} games of ${size} ${size === 1 ? 'round' : 'rounds'}`;
+}
+
 export function roundPot(state, show) {
   const round = currentRound(state, show);
   if (!round) return 0;
@@ -28,6 +59,7 @@ export function playerName(show, team, index) {
 export function createGame() {
   return {
     phase: 'lobby',
+    gameStart: 0,
     roundIndex: 0,
     scores: [0, 0],
     nextPlayer: [0, 0],
@@ -219,7 +251,7 @@ function steal(state, action, show) {
 function nextRound(state, show) {
   if (state.phase !== 'award') return state;
   const upcoming = state.roundIndex + 1;
-  if (upcoming >= show.rounds.length) {
+  if (upcoming > gameInfo(state, show).last) {
     return copy(state, { phase: 'done', winner: winnerOf(state.scores) });
   }
   return beginRound(copy(state, {
@@ -234,6 +266,7 @@ export function reduce(state, action, show) {
     case 'start':
       if (state.phase !== 'lobby') return state;
       return beginRound(copy(state, {
+        gameStart: 0,
         roundIndex: 0,
         scores: [0, 0],
         nextPlayer: [0, 0],
@@ -253,9 +286,17 @@ export function reduce(state, action, show) {
       return steal(state, action, show);
     case 'next':
       return nextRound(state, show);
-    case 'again':
+    case 'again': {
+      // The next game picks up with the next questions. After the last game, start again from the first.
       if (state.phase !== 'done') return state;
-      return beginRound(createGame(), show);
+      const info = gameInfo(state, show);
+      const gameStart = info.hasNext ? info.last + 1 : 0;
+      return beginRound(copy(createGame(), {
+        gameStart,
+        roundIndex: gameStart,
+        nextPlayer: [state.nextPlayer[0] + 1, state.nextPlayer[1] + 1],
+      }), show);
+    }
     case 'restart':
       return createGame();
     default:

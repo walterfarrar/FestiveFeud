@@ -10,6 +10,7 @@ export const BANK = {
   answerCount: 10,
   strikes: 3,
   roundsToPlay: 6,
+  roundsPerGame: 3,
   rounds: [
     {
       question: 'Name something you leave out for Santa',
