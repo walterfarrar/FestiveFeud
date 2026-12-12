@@ -349,7 +349,7 @@ function fitLabel(label) {
   label.style.fontSize = '';
   let size = parseFloat(getComputedStyle(label).fontSize);
   const min = 13;
-  const limit = Math.max(28, plaque.clientHeight - 12);
+  const limit = Math.max(28, plaque.clientHeight - 4);
   const overflows = () => {
     label.style.display = 'block';
     label.style.webkitLineClamp = 'unset';
