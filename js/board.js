@@ -10,6 +10,7 @@ import {
   statusLine,
 } from './game.js';
 import { h } from './html.js';
+import { bodyOf, compareCopies, nextStamp } from './merge.js';
 import { loadShow } from './sheet.js';
 import { sourceMessage } from './show.js';
 import { pair } from './sync.js';
@@ -18,8 +19,10 @@ const app = document.querySelector('#app');
 let show;
 let table;
 let channel;
-let epoch = '';
-let seq = 0;
+let stamp = 0;
+let done = [];
+let lastPush = 0;
+let fetchedFor = '';
 let relays = 0;
 let hostSeen = 0;
 let setupVisible = true;
@@ -39,8 +42,8 @@ function readSession() {
 function saveSession() {
   localStorage.setItem(SESSION_KEY, JSON.stringify({
     savedAt: Date.now(),
-    epoch,
-    seq,
+    stamp,
+    done,
     hash: show.hash,
     state: table.state,
     history: table.history,
@@ -52,35 +55,37 @@ function hostPage() {
   return new URL('host.html', window.location.href).href;
 }
 
-function makeEpoch() {
-  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  const bytes = new Uint8Array(4);
-  crypto.getRandomValues(bytes);
-  return [...bytes].map((byte) => alphabet[byte % alphabet.length]).join('');
+function mine() {
+  return { stamp, body: bodyOf(table.state, setupVisible) };
 }
 
 function push() {
-  seq += 1;
+  lastPush = Date.now();
   channel?.publishState({
-    epoch,
-    seq,
-    sentAt: Date.now(),
+    stamp,
     hash: show.hash,
     state: table.state,
     setup: setupVisible,
+    done,
   });
   saveSession();
 }
 
-function dispatch(action) {
+// Another screen is behind. Say where the game is so it can catch up, without flooding the line.
+function nudge() {
+  if (Date.now() - lastPush > 2000) push();
+}
+
+function dispatch(action, at) {
   if (action?.type === 'reload') {
-    if (table.state.phase === 'lobby' || table.state.phase === 'done') reloadShow();
+    if (table.state.phase === 'lobby' || table.state.phase === 'done') reloadShow(at);
     return;
   }
   if (action?.type === 'setup') {
     const visible = action.visible !== false;
     if (visible === setupVisible) return;
     setupVisible = visible;
+    stamp = nextStamp(stamp, at);
     paintLink();
     push();
     return;
@@ -93,8 +98,32 @@ function dispatch(action) {
   const before = table.state;
   table.dispatch(action);
   if (table.state === before) return;
+  stamp = nextStamp(stamp, at);
   render();
   push();
+}
+
+// Every TV on the channel shows the same game. When another TV holds a newer copy, take it.
+async function merge(message) {
+  if (!message?.state || !table) return;
+  const theirs = { stamp: Number(message.stamp) || 0, body: bodyOf(message.state, message.setup) };
+  const verdict = compareCopies(theirs, mine());
+  if (verdict < 0) nudge();
+  if (verdict <= 0) return;
+  let nextShow = show;
+  if (message.hash !== show.hash) {
+    if (fetchedFor === message.hash) return;
+    fetchedFor = message.hash;
+    nextShow = await loadShow();
+    if (nextShow.hash !== message.hash || compareCopies(theirs, mine()) <= 0) return;
+  }
+  show = nextShow;
+  table = createTable(show, message.state, []);
+  stamp = theirs.stamp;
+  setupVisible = message.setup !== false;
+  if (Array.isArray(message.done)) done = message.done.slice(-40);
+  render();
+  saveSession();
 }
 
 function skeletonKey() {
@@ -462,12 +491,12 @@ function openHost() {
   window.open(hostPage(), 'festive-feud-host', 'popup,width=440,height=900');
 }
 
-async function reloadShow() {
+async function reloadShow(at) {
   show = await loadShow();
   table = createTable(show);
   prior = null;
   viewKey = '';
-  seq = 0;
+  stamp = nextStamp(stamp, at || Date.now());
   render();
   push();
 }
@@ -524,18 +553,17 @@ async function stayAwake() {
 async function boot() {
   decorate();
   const saved = readSession();
-  if (saved?.epoch) {
-    epoch = saved.epoch;
-    seq = saved.seq || 0;
+  if (saved) {
+    stamp = Number(saved.stamp) || 0;
+    done = Array.isArray(saved.done) ? saved.done.slice(-40) : [];
     setupVisible = saved.setup !== false;
-  } else {
-    epoch = makeEpoch();
   }
   show = await loadShow();
   if (saved?.state && saved.hash === show.hash) table = createTable(show, saved.state, saved.history);
   else {
     table = createTable(show);
-    seq = 0;
+    // A changed sheet starts a new game. A TV with nothing saved starts at zero and yields to any game in progress.
+    if (saved) stamp = nextStamp(stamp, Date.now());
   }
   channel = pair({
     role: 'board',
@@ -545,15 +573,23 @@ async function boot() {
     },
     onHello() {
       hostSeen = Date.now();
-      push();
+      if (Date.now() - lastPush > 900) push();
       paintLink();
     },
     onCommand(message) {
-      if (!message) return;
+      if (!message?.action) return;
       hostSeen = Date.now();
-      const action = message.action;
-      if (action?.type === 'setup' || action?.type === 'restart' || message.epoch === epoch) dispatch(action);
+      // The host is the only remote, so every TV obeys every tap, once.
+      if (message.cmdId) {
+        if (done.includes(message.cmdId)) return;
+        done.push(message.cmdId);
+        if (done.length > 40) done.shift();
+      }
+      dispatch(message.action, message.at);
       paintLink();
+    },
+    onState(message) {
+      merge(message).catch(() => {});
     },
   });
   render();

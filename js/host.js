@@ -1,6 +1,7 @@
 import { SHEET_URL } from './config.js';
 import { currentRound, faceoffUp, roundPot, statusLine } from './game.js';
 import { esc, html, raw } from './html.js';
+import { bodyOf, compareCopies } from './merge.js';
 import { loadShow } from './sheet.js';
 import { sourceMessage } from './show.js';
 import { pair } from './sync.js';
@@ -11,9 +12,10 @@ const ui = { filter: '', team: null, confirm: '' };
 let show = null;
 let game = null;
 let channel = null;
-let epochLock = '';
-let seqSeen = -1;
-let newestSentAt = 0;
+let stampSeen = -1;
+let bodySeen = '';
+let lastAt = 0;
+let lobbyOnlyUntil = 0;
 let relays = 0;
 let lastStateAt = 0;
 let tvHash = '';
@@ -41,52 +43,50 @@ function hotIndex() {
 
 function send(action) {
   if (!channel) return;
-  if (!epochLock && action.type !== 'restart') return;
+  if (!game && action.type !== 'restart') return;
   if (navigator.vibrate) navigator.vibrate(action.type === 'strike' ? 45 : 12);
+  // Every TV obeys every tap. The time on the tap is what makes the game newer on all of them.
+  lastAt = Math.max(Date.now(), lastAt + 1);
   channel.publishCommand({
-    epoch: epochLock,
-    cmdId: crypto.randomUUID?.() || String(Date.now()),
+    cmdId: crypto.randomUUID?.() || String(lastAt),
+    at: lastAt,
     action,
   });
 }
 
 function resetShow() {
-  epochLock = '';
-  seqSeen = -1;
-  newestSentAt = 0;
+  stampSeen = -1;
+  bodySeen = '';
   lastStateAt = 0;
-  wantFreshLobby = true;
   game = null;
   paintKey = '';
+  // Wait a few seconds for the team list. After that, show whatever the TV really has.
+  lobbyOnlyUntil = Date.now() + 4000;
   if (show) app.innerHTML = waitingView();
   send({ type: 'restart' });
 }
 
-let wantFreshLobby = false;
-
 function consider(message) {
-  if (!message || message.t !== 'state' || !message.state || !message.epoch) return;
-  const sentAt = Number(message.sentAt) || 0;
-  const seq = Number(message.seq) || 0;
-  if (wantFreshLobby) {
-    if (message.state.phase !== 'lobby') return;
-    wantFreshLobby = false;
-  } else if (epochLock && message.epoch !== epochLock) {
-    const onTheShow = game && game.phase !== 'lobby';
-    const otherIsLobby = message.state.phase === 'lobby';
-    const thisScreenIsLive = lastStateAt && Date.now() - lastStateAt < 15000;
-    if (onTheShow && otherIsLobby && thisScreenIsLive) return;
-    if (sentAt <= newestSentAt) return;
+  if (!message || message.t !== 'state' || !message.state) return;
+  if (Date.now() < lobbyOnlyUntil && message.state.phase !== 'lobby') return;
+  const theirs = { stamp: Number(message.stamp) || 0, body: bodyOf(message.state, message.setup) };
+  const heardLately = lastStateAt && Date.now() - lastStateAt < 20000;
+  if (game && heardLately) {
+    // Keep the newest copy of the game. An older copy is a TV that has not caught up yet.
+    const verdict = compareCopies(theirs, { stamp: stampSeen, body: bodySeen });
+    if (verdict < 0) return;
+    if (verdict === 0) {
+      lastStateAt = Date.now();
+      paintLink();
+      return;
+    }
   }
-  if (message.epoch === epochLock && seq <= seqSeen) return;
-  if (message.epoch !== epochLock) seqSeen = -1;
-  if (seq <= seqSeen) return;
-  seqSeen = seq;
-  newestSentAt = sentAt;
-  epochLock = message.epoch;
+  lobbyOnlyUntil = 0;
+  stampSeen = theirs.stamp;
+  bodySeen = theirs.body;
   lastStateAt = Date.now();
   tvHash = message.hash;
-  if (typeof message.setup === 'boolean') setupVisible = message.setup;
+  setupVisible = message.setup !== false;
   const next = message.state;
   if (!game || next.phase !== game.phase || next.roundIndex !== game.roundIndex) {
     ui.filter = '';
@@ -445,6 +445,10 @@ async function boot() {
   setTimeout(hello, 1200);
   setTimeout(hello, 3200);
   setInterval(hello, 8000);
+  // An iPad that was asleep asks for the game the moment it wakes.
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) hello();
+  });
   stayAwake();
   setInterval(() => {
     if (!game) return;

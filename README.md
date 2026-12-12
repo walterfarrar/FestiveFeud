@@ -17,6 +17,8 @@ Open the board: <https://walterfarrar.github.io/FestiveFeud/>
 
 If the phone cannot reach the TV, choose **Open the host on this computer**. That window shows the answers, so use it only when the family is not looking at that screen.
 
+There is one game. If the board is open on a second screen, it shows the same game as the TV and follows the same taps. On the phone, tap **Festive Feud** at the top to send every screen back to the team list.
+
 ## Change the show
 
 The [Google Sheet](https://docs.google.com/spreadsheets/d/137K_I463hQ1ViWwJuw319sAszFs0CxfLKF9N6HrzkY4/edit) is the control panel. The first tab already has the settings: team names, `answer_count` 10, `rounds_to_play` 6, and 3 strikes. Reload the TV after an edit. Rename that tab to Settings when you can. Questions and player names stay on the built-in Christmas show until the Players, Rounds, and Answers tabs exist.

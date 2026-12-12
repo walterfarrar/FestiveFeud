@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
+import { CHANNEL } from './config.js';
 import { BANK } from './defaults.js';
+import { bodyOf, compareCopies, nextStamp } from './merge.js';
 import {
   awardWord,
   createTable,
@@ -392,5 +394,41 @@ describe('face-off, strikes, and stealing', () => {
     assert.equal(roundPot(table.state, show), 30);
     table.dispatch({ type: 'undo' });
     assert.equal(table.state.phase, 'pass');
+  });
+});
+
+describe('one game on every screen', () => {
+  const show = playableShow();
+  const lobby = createTable(show).state;
+  const started = reduce(lobby, { type: 'start' }, show);
+
+  it('lets the copy that changed last replace an older one', () => {
+    const tv = { stamp: 500, body: bodyOf(started, true) };
+    const spare = { stamp: 0, body: bodyOf(lobby, true) };
+    assert.equal(compareCopies(tv, spare), 1);
+    assert.equal(compareCopies(spare, tv), -1);
+  });
+
+  it('treats two screens with the same game as agreeing', () => {
+    const sent = JSON.parse(JSON.stringify(started));
+    assert.equal(compareCopies({ stamp: 7, body: bodyOf(sent, true) }, { stamp: 7, body: bodyOf(started, true) }), 0);
+  });
+
+  it('settles a tie the same way on both screens', () => {
+    const a = { stamp: 7, body: bodyOf(started, true) };
+    const b = { stamp: 7, body: bodyOf(started, false) };
+    assert.equal(compareCopies(a, b), -compareCopies(b, a));
+    assert.notEqual(compareCopies(a, b), 0);
+  });
+
+  it('stamps a change with the time of the tap, and never goes backward', () => {
+    assert.equal(nextStamp(0, 1000), 1000);
+    assert.equal(nextStamp(1000, 1000), 1001);
+    assert.equal(nextStamp(5000, 1000), 5001);
+    assert.equal(nextStamp(5, undefined), 6);
+  });
+
+  it('keeps test pages on this computer away from the real game', () => {
+    assert.equal(CHANNEL, 'festive-test');
   });
 });

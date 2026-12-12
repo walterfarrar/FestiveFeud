@@ -2,11 +2,15 @@ import { CHANNEL } from './config.js';
 import { finalizeEvent, generateSecretKey } from 'nostr-tools/pure';
 import { SimplePool } from 'nostr-tools/pool';
 
+// Each of these was checked to take and pass along our messages. Any one of them is enough.
 const RELAYS = [
-  'wss://nos.lol',
-  'wss://nostr.mom',
   'wss://relay.primal.net',
+  'wss://relay.snort.social',
+  'wss://relay.nostr.net',
+  'wss://offchain.pub',
 ];
+
+const LIVE = 20000;
 
 function uid() {
   if (crypto.randomUUID) return crypto.randomUUID();
@@ -37,7 +41,8 @@ export function pair({ role, onStatus, onCommand, onState, onHello }) {
   function handle(message) {
     if (!message || message.code !== code || message.from === selfId) return;
     if (!remember(message.id)) return;
-    if (message.t === 'state' && role === 'host') onState?.(message);
+    // Every screen hears the game: the host shows it, and a TV catches up from another TV.
+    if (message.t === 'state') onState?.(message);
     if (message.t === 'cmd' && role === 'board') onCommand?.(message);
     if (message.t === 'hello' && role === 'board') onHello?.(message);
   }
@@ -45,9 +50,10 @@ export function pair({ role, onStatus, onCommand, onState, onHello }) {
   if (channel) channel.onmessage = (event) => handle(event.data);
 
   const subscription = pool.subscribeMany(RELAYS, {
-    kinds: [20000, 30078],
+    kinds: [LIVE],
     '#t': [`ff${code}`],
-    since: Math.floor(Date.now() / 1000) - 60 * 3,
+    // Live messages are not kept by the relays. The window only allows for a clock that is off.
+    since: Math.floor(Date.now() / 1000) - 60 * 10,
   }, {
     onevent(event) {
       try {
@@ -74,17 +80,16 @@ export function pair({ role, onStatus, onCommand, onState, onHello }) {
     }
   }, 700);
 
-  function send(message, store) {
+  function send(message) {
     const body = { ...message, from: selfId, code, id: message.id || uid() };
     if (channel) channel.postMessage(body);
     const now = Math.floor(Date.now() / 1000);
     const event = finalizeEvent({
-      kind: store ? 30078 : 20000,
+      kind: LIVE,
       created_at: now,
       tags: [
         ['t', `ff${code}`],
-        ['d', store ? `ffstate-${code}` : `fflive-${body.id}`],
-        ['expiration', String(now + (store ? 8 * 60 * 60 : 90))],
+        ['expiration', String(now + 90)],
       ],
       content: JSON.stringify(body),
     }, secret);
@@ -96,15 +101,13 @@ export function pair({ role, onStatus, onCommand, onState, onHello }) {
 
   return {
     hello() {
-      send({ t: 'hello' }, false);
+      send({ t: 'hello' });
     },
     publishState(snapshot) {
-      const id = uid();
-      send({ t: 'state', ...snapshot, id }, true);
-      send({ t: 'state', ...snapshot, id: uid() }, false);
+      send({ t: 'state', ...snapshot });
     },
     publishCommand(envelope) {
-      send({ t: 'cmd', ...envelope, id: uid() }, false);
+      send({ t: 'cmd', ...envelope });
     },
     close() {
       clearInterval(statusTimer);
