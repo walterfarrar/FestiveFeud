@@ -137,7 +137,7 @@ function lobbySkeleton() {
   return h('section', { class: 'lobby' },
     h('header', { class: 'hero' },
       h('p', { class: 'eyebrow' }, show.tagline || 'A Christmas survey show'),
-      h('h1', {}, h('em', {}, 'Festive'), ' Feud'),
+      h('h1', {}, h('button', { type: 'button', class: 'brand-reset', 'data-act': 'reset' }, h('em', {}, 'Festive'), ' Feud')),
       h('p', { class: 'chips' }, `${board}  ·  ${show.rounds.length} rounds  ·  ${show.strikes} misses`),
     ),
     h('div', { class: 'lobby-main' },
@@ -195,7 +195,7 @@ function boardSkeleton() {
       teamCard(0),
       h('div', { class: 'brand-block' },
         h('p', { class: 'round', id: 'round' }),
-        h('p', { class: 'wordmark' }, h('em', {}, 'Festive'), ' Feud'),
+        h('button', { type: 'button', class: 'wordmark brand-reset', 'data-act': 'reset' }, h('em', {}, 'Festive'), ' Feud'),
         h('p', { class: 'mult', id: 'mult' }),
       ),
       teamCard(1),
@@ -472,9 +472,18 @@ async function reloadShow() {
   push();
 }
 
+let allowLeave = false;
+
 function resetRoom() {
+  allowLeave = true;
   localStorage.removeItem(SESSION_KEY);
   window.location.reload();
+}
+
+function resetToHost() {
+  allowLeave = true;
+  localStorage.removeItem(SESSION_KEY);
+  window.location.replace(new URL('host.html', window.location.href).href);
 }
 
 function toggleFull() {
@@ -580,10 +589,11 @@ document.addEventListener('click', (event) => {
   if (act === 'host') openHost();
   if (act === 'reload') reloadShow();
   if (act === 'new-code') resetRoom();
+  if (act === 'reset') resetToHost();
 });
 
 window.addEventListener('beforeunload', (event) => {
-  if (!table) return;
+  if (allowLeave || !table) return;
   const phase = table.state.phase;
   if (phase === 'lobby' || phase === 'done') return;
   event.preventDefault();

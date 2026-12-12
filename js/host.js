@@ -140,7 +140,7 @@ function shell(body, dock = '') {
   return `<div class="remote">
     <header class="bar">
       <span class="dot" id="link-dot"></span>
-      <strong>${esc(show.title)}</strong>
+      <button type="button" class="brand-reset" data-act="leave">${esc(show.title)}</button>
       <button type="button" data-act="undo">Undo</button>
     </header>
     ${mismatch()}
@@ -154,7 +154,7 @@ function waitingView() {
   const text = relays ? 'Looking for the TV…' : 'Reaching the pairing service…';
   return html`<div class="remote join">
     <p class="eyebrow">Host phone</p>
-    <h1><em>Festive</em> Feud</h1>
+    <h1><button type="button" class="brand-reset" data-act="leave"><em>Festive</em> Feud</button></h1>
     <p class="code">${code}</p>
     <p>${text}</p>
     <p class="hint">Leave the board open on the TV. This phone runs the show, and it is the only screen that shows the answers.</p>
@@ -168,7 +168,7 @@ function lobbyView() {
   </section>`).join('');
   return html`<div class="remote join">
     <p class="eyebrow">Host phone</p>
-    <h1>${show.title}</h1>
+    <h1><button type="button" class="brand-reset" data-act="leave">${esc(show.title)}</button></h1>
     <div class="rosters">${raw(teams)}</div>
     <p>${show.boardLabel} · ${show.rounds.length} rounds · ${show.strikes} misses</p>
     <p class="hint">${sourceMessage(show)}</p>
@@ -322,7 +322,7 @@ function playView() {
 function joinView(error = '') {
   return html`<form class="remote join">
     <p class="eyebrow">Host phone</p>
-    <h1><em>Festive</em> Feud</h1>
+    <h1><button type="button" class="brand-reset" data-act="leave"><em>Festive</em> Feud</button></h1>
     <p>Enter the code on the TV.</p>
     <input name="code" inputmode="text" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="48" placeholder="ABC 123" aria-label="Room code">
     <p class="warn">${error}</p>
@@ -346,6 +346,10 @@ app.addEventListener('click', (event) => {
     if (game?.phase === 'faceoff' && game.picks[team]) return;
     ui.team = team;
     render();
+    return;
+  }
+  if (act === 'leave') {
+    window.location.replace(new URL('host.html', window.location.href).href);
     return;
   }
   if (act === 'quit') {

@@ -277,6 +277,25 @@ button.ghost, button.texty {
 .face { margin: 0; color: var(--gold); min-height: 1.2em; font-size: clamp(14px, 2vh, 22px); }
 .brand-block { text-align: center; align-self: center; }
 .wordmark { margin: 0; font-size: clamp(22px, 3vh, 40px); }
+button.brand-reset {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  color: inherit;
+  font: inherit;
+  padding: 0;
+  width: auto;
+  min-height: 0;
+  text-align: inherit;
+  cursor: pointer;
+}
+.hero h1 button.brand-reset,
+.join h1 button.brand-reset {
+  font-family: Fraunces, Georgia, serif;
+  font-weight: 600;
+  font-size: inherit;
+  line-height: inherit;
+}
 .round, .mult { margin: 0; }
 .mult {
   color: var(--gold);
