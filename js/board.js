@@ -287,6 +287,7 @@ function paintBoard() {
     if (revealed) {
       label.textContent = answer.text;
       points.textContent = String(answer.points);
+      fitLabel(label);
       if (!was) {
         plaque.classList.remove('pop');
         void plaque.offsetWidth;
@@ -294,6 +295,7 @@ function paintBoard() {
       }
     } else {
       label.textContent = '';
+      label.style.fontSize = '';
       points.textContent = '';
       plaque.classList.remove('pop');
     }
@@ -309,6 +311,32 @@ function paintBoard() {
   } else {
     potLabel.textContent = 'On the board';
     pot.textContent = String(roundPot(state, show));
+  }
+}
+
+function fitLabel(label) {
+  const plaque = label.closest('.plaque');
+  if (!plaque || !label.textContent) return;
+  label.style.fontSize = '';
+  let size = parseFloat(getComputedStyle(label).fontSize);
+  const min = 13;
+  const limit = Math.max(28, plaque.clientHeight - 12);
+  const overflows = () => {
+    label.style.display = 'block';
+    label.style.webkitLineClamp = 'unset';
+    label.style.maxHeight = 'none';
+    const tooTall = label.scrollHeight > limit;
+    const tooWide = label.scrollWidth > label.clientWidth + 1;
+    label.style.display = '';
+    label.style.webkitLineClamp = '';
+    label.style.maxHeight = '';
+    return tooTall || tooWide;
+  };
+  let guard = 0;
+  while (overflows() && size > min && guard < 14) {
+    size = Math.max(min, size - 2);
+    label.style.fontSize = `${Math.round(size)}px`;
+    guard += 1;
   }
 }
 
