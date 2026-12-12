@@ -36,6 +36,10 @@ function shape(show) {
   };
 }
 
+function ready(state, show) {
+  return reduce(state, { type: 'go' }, show);
+}
+
 function playableShow(patch = {}) {
   const show = defaultShow();
   return { ...show, ...patch, rounds: patch.rounds || show.rounds };
@@ -193,7 +197,7 @@ describe('face-off, strikes, and stealing', () => {
   const show = defaultShow();
 
   function start() {
-    return reduce({ ...createTable(show).state }, { type: 'start' }, show);
+    return ready(reduce({ ...createTable(show).state }, { type: 'start' }, show), show);
   }
 
   it('gives the face-off to whoever rang in with a board answer', () => {
@@ -254,7 +258,7 @@ describe('face-off, strikes, and stealing', () => {
         ],
       }],
     });
-    let state = reduce(createTable(short).state, { type: 'start' }, short);
+    let state = ready(reduce(createTable(short).state, { type: 'start' }, short), short);
     state = reduce(state, { type: 'pick', team: 0, rank: 0 }, short);
     state = reduce(state, { type: 'pick', team: 1, rank: null }, short);
     state = reduce(state, { type: 'pass', choice: 'pass' }, short);
@@ -272,7 +276,7 @@ describe('face-off, strikes, and stealing', () => {
     const tiny = playableShow({
       rounds: [{ question: 'Name Santa', multiplier: 1, answers: [{ text: 'Santa', points: 50, aliases: [] }] }],
     });
-    let state = reduce(createTable(tiny).state, { type: 'start' }, tiny);
+    let state = ready(reduce(createTable(tiny).state, { type: 'start' }, tiny), tiny);
     state = reduce(state, { type: 'pick', team: 1, rank: 0 }, tiny);
     state = reduce(state, { type: 'pick', team: 0, rank: null }, tiny);
     assert.equal(state.phase, 'award');
@@ -293,7 +297,7 @@ describe('face-off, strikes, and stealing', () => {
         ],
       }],
     });
-    let state = reduce(createTable(short).state, { type: 'start' }, short);
+    let state = ready(reduce(createTable(short).state, { type: 'start' }, short), short);
     state = reduce(state, { type: 'pick', team: 0, rank: 0 }, short);
     state = reduce(state, { type: 'pick', team: 1, rank: null }, short);
     state = reduce(state, { type: 'pass', choice: 'pass' }, short);
@@ -337,7 +341,7 @@ describe('face-off, strikes, and stealing', () => {
         ],
       }],
     });
-    let taken = reduce(createTable(wide).state, { type: 'start' }, wide);
+    let taken = ready(reduce(createTable(wide).state, { type: 'start' }, wide), wide);
     taken = reduce(taken, { type: 'pick', team: 0, rank: 0 }, wide);
     taken = reduce(taken, { type: 'pass', choice: 'pass' }, wide);
     taken = reduce(taken, { type: 'strike' }, wide);
@@ -355,6 +359,8 @@ describe('face-off, strikes, and stealing', () => {
   it('rotates face-off players and ends the show', () => {
     const table = createTable(show);
     table.dispatch({ type: 'start' });
+
+    table.dispatch({ type: 'go' });
     table.dispatch({ type: 'pick', team: 0, rank: 0 });
     table.dispatch({ type: 'pick', team: 1, rank: null });
     table.dispatch({ type: 'pass', choice: 'play' });
@@ -362,6 +368,11 @@ describe('face-off, strikes, and stealing', () => {
     assert.equal(table.state.phase, 'award');
     assert.equal(table.state.scores[0], 100);
     table.dispatch({ type: 'next' });
+    assert.equal(table.state.phase, 'matchup');
+    assert.deepEqual(onStage(table.state, show), ['Dancer', 'Jingle']);
+    assert.match(statusLine(table.state, show), /Dancer vs Jingle/);
+    assert.equal(table.dispatch({ type: 'pick', team: 0, rank: 0 }).phase, 'matchup');
+    table.dispatch({ type: 'go' });
     assert.equal(table.state.phase, 'faceoff');
     assert.equal(table.state.roundIndex, 1);
     assert.deepEqual(table.state.faceoffNames, ['Dancer', 'Jingle']);
@@ -374,7 +385,7 @@ describe('face-off, strikes, and stealing', () => {
         answers: [{ text: 'Bells', points: 9, aliases: [] }, { text: 'Bows', points: 4, aliases: [] }],
       }],
     });
-    let state = reduce(createTable(finale).state, { type: 'start' }, finale);
+    let state = ready(reduce(createTable(finale).state, { type: 'start' }, finale), finale);
     state = reduce(state, { type: 'pick', team: 0, rank: 0 }, finale);
     state = reduce(state, { type: 'pick', team: 1, rank: 1 }, finale);
     state = reduce(state, { type: 'pass', choice: 'play' }, finale);
@@ -388,6 +399,8 @@ describe('face-off, strikes, and stealing', () => {
   it('undoes a bad strike without losing the pot', () => {
     const table = createTable(show);
     table.dispatch({ type: 'start' });
+
+    table.dispatch({ type: 'go' });
     table.dispatch({ type: 'pick', team: 0, rank: 0 });
     table.dispatch({ type: 'pick', team: 1, rank: null });
     table.dispatch({ type: 'pass', choice: 'play' });
@@ -406,7 +419,7 @@ describe('who is answering', () => {
   const teamOf = (team) => show.teams[team].players;
 
   it('shows both face-off players, then only the family that won', () => {
-    let state = reduce(createTable(show).state, { type: 'start' }, show);
+    let state = ready(reduce(createTable(show).state, { type: 'start' }, show), show);
     assert.deepEqual(onStage(state, show), [teamOf(0)[0], teamOf(1)[0]]);
     state = reduce(state, { type: 'pick', team: 0, rank: 0 }, show);
     assert.equal(state.phase, 'pass');
@@ -414,7 +427,7 @@ describe('who is answering', () => {
   });
 
   it('moves to the next family member after the face-off winner plays, and on down the line', () => {
-    let state = reduce(createTable(show).state, { type: 'start' }, show);
+    let state = ready(reduce(createTable(show).state, { type: 'start' }, show), show);
     state = reduce(state, { type: 'pick', team: 0, rank: 0 }, show);
     state = reduce(state, { type: 'pass', choice: 'play' }, show);
     assert.deepEqual(onStage(state, show), [teamOf(0)[1], null]);
@@ -426,14 +439,14 @@ describe('who is answering', () => {
   });
 
   it('starts the other family after their own face-off player when control is passed', () => {
-    let state = reduce(createTable(show).state, { type: 'start' }, show);
+    let state = ready(reduce(createTable(show).state, { type: 'start' }, show), show);
     state = reduce(state, { type: 'pick', team: 0, rank: 0 }, show);
     state = reduce(state, { type: 'pass', choice: 'pass' }, show);
     assert.deepEqual(onStage(state, show), [null, teamOf(1)[1]]);
   });
 
   it('names only the stealing family during a steal', () => {
-    let state = reduce(createTable(show).state, { type: 'start' }, show);
+    let state = ready(reduce(createTable(show).state, { type: 'start' }, show), show);
     state = reduce(state, { type: 'pick', team: 0, rank: 0 }, show);
     state = reduce(state, { type: 'pass', choice: 'play' }, show);
     for (let i = 0; i < show.strikes; i += 1) state = reduce(state, { type: 'strike' }, show);
@@ -448,7 +461,8 @@ describe('games of three rounds', () => {
   const show = playableShow();
 
   function finishRound(state) {
-    let next = reduce(state, { type: 'pick', team: 0, rank: 0 }, show);
+    let next = state.phase === 'matchup' ? ready(state, show) : state;
+    next = reduce(next, { type: 'pick', team: 0, rank: 0 }, show);
     next = reduce(next, { type: 'pass', choice: 'play' }, show);
     next = reduce(next, { type: 'strike' }, show);
     next = reduce(next, { type: 'strike' }, show);
@@ -465,7 +479,7 @@ describe('games of three rounds', () => {
   });
 
   it('ends the first game after three rounds, then plays the next three with a fresh score', () => {
-    let state = reduce(createTable(show).state, { type: 'start' }, show);
+    let state = ready(reduce(createTable(show).state, { type: 'start' }, show), show);
     state = finishRound(state);
     state = finishRound(state);
     assert.equal(state.roundIndex, 2);
@@ -474,7 +488,7 @@ describe('games of three rounds', () => {
     assert.ok(state.scores[0] > 0);
     assert.equal(gameInfo(state, show).hasNext, true);
 
-    state = reduce(state, { type: 'again' }, show);
+    state = ready(reduce(state, { type: 'again' }, show), show);
     assert.equal(state.phase, 'faceoff');
     assert.equal(state.roundIndex, 3);
     assert.deepEqual(state.scores, [0, 0]);
@@ -485,7 +499,7 @@ describe('games of three rounds', () => {
     state = finishRound(finishRound(finishRound(state)));
     assert.equal(state.phase, 'done');
     assert.equal(gameInfo(state, show).hasNext, false);
-    state = reduce(state, { type: 'again' }, show);
+    state = ready(reduce(state, { type: 'again' }, show), show);
     assert.equal(state.roundIndex, 0);
   });
 
@@ -501,7 +515,7 @@ describe('games of three rounds', () => {
 describe('one game on every screen', () => {
   const show = playableShow();
   const lobby = createTable(show).state;
-  const started = reduce(lobby, { type: 'start' }, show);
+  const started = ready(reduce(lobby, { type: 'start' }, show), show);
 
   it('lets the copy that changed last replace an older one', () => {
     const tv = { stamp: 500, body: bodyOf(started, true) };

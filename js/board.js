@@ -133,6 +133,7 @@ function skeletonKey() {
   const state = table.state;
   if (state.phase === 'lobby') return `lobby-${show.hash}`;
   if (state.phase === 'done') return `done-${show.hash}`;
+  if (state.phase === 'matchup') return `matchup-${show.hash}-${state.roundIndex}-${state.faceoffNames.join('|')}`;
   const round = currentRound(state, show);
   return `board-${show.hash}-${state.roundIndex}-${round.answers.length}`;
 }
@@ -144,7 +145,7 @@ function render() {
     app.replaceChildren(skeleton());
   }
   if (table.state.phase === 'done') paintDone();
-  else if (table.state.phase !== 'lobby') paintBoard();
+  else if (table.state.phase !== 'lobby' && table.state.phase !== 'matchup') paintBoard();
   effects(table.state);
   paintLink();
   placeChip();
@@ -160,7 +161,32 @@ function placeChip() {
 function skeleton() {
   if (table.state.phase === 'lobby') return lobbySkeleton();
   if (table.state.phase === 'done') return doneSkeleton();
+  if (table.state.phase === 'matchup') return matchupSkeleton();
   return boardSkeleton();
+}
+
+function matchupSkeleton() {
+  const state = table.state;
+  const round = currentRound(state, show);
+  const game = gameInfo(state, show);
+  const roundText = `Round ${game.roundNumber} of ${game.rounds}`;
+  const side = (index) => h('div', { class: `contender team-${index}` },
+    h('p', { class: 'team-name' }, show.teams[index].name),
+    h('strong', {}, state.faceoffNames[index]),
+    h('p', { class: 'score-line' }, `${state.scores[index]} points`),
+  );
+  return h('section', { class: 'matchup' },
+    h('header', {},
+      h('p', { class: 'eyebrow' }, game.total > 1 ? `Game ${game.number} · ${roundText}` : roundText),
+      h('p', { class: 'mult' }, multiplierLabel(round.multiplier)),
+    ),
+    h('div', { class: 'duel-row' },
+      side(0),
+      h('p', { class: 'vs' }, 'vs'),
+      side(1),
+    ),
+    h('p', { class: 'ready' }, 'To the bells! The question is coming up.'),
+  );
 }
 
 function lobbySkeleton() {
@@ -430,7 +456,8 @@ function effects(state) {
     }
   }
   if (state.phase === 'done' && previous.phase !== 'done') play('win');
-  if (state.phase === 'faceoff' && previous.phase !== 'faceoff') play('faceoff');
+  if (state.phase === 'matchup' && previous.phase !== 'matchup') play('faceoff');
+  if (state.phase === 'faceoff' && previous.phase === 'matchup') play('reveal');
 }
 
 function missPicks(state) {

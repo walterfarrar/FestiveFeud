@@ -95,8 +95,9 @@ function winnerOf(scores) {
 function beginRound(state, show) {
   const round = show.rounds[state.roundIndex];
   if (!round) return state;
+  // Each round opens on the matchup screen. The question appears when the host says go.
   return copy(state, {
-    phase: 'faceoff',
+    phase: 'matchup',
     revealed: round.answers.map(() => false),
     strikes: 0,
     picks: [null, null],
@@ -251,7 +252,7 @@ function passTurn(state) {
 export function onStage(state, show) {
   const names = [null, null];
   if (!state) return names;
-  if (state.phase === 'faceoff' || state.phase === 'faceoff-decide') {
+  if (state.phase === 'matchup' || state.phase === 'faceoff' || state.phase === 'faceoff-decide') {
     return [state.faceoffNames[0] || null, state.faceoffNames[1] || null];
   }
   if (state.phase === 'pass' && validTeam(state.faceoffWinner)) {
@@ -303,6 +304,9 @@ export function reduce(state, action, show) {
         nextPlayer: [0, 0],
         winner: null,
       }), show);
+    case 'go':
+      if (state.phase !== 'matchup') return state;
+      return copy(state, { phase: 'faceoff' });
     case 'pick':
       return pick(state, action, show);
     case 'faceoffWinner':
@@ -384,6 +388,8 @@ export function statusLine(state, show) {
   const team = (index) => show.teams[index].name;
   const [left, right] = state.faceoffNames;
   switch (state.phase) {
+    case 'matchup':
+      return `${left} vs ${right}`;
     case 'faceoff': {
       const up = faceoffUp(state);
       if (up != null) return `${state.faceoffNames[1 - up]} missed. ${state.faceoffNames[up]}, you're up.`;

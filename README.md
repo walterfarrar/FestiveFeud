@@ -9,12 +9,13 @@ Open the board: <https://walterfarrar.github.io/FestiveFeud/>
 1. Open that link on the TV. Tap the screen once so the sound can play, then choose **Fill the TV**.
 2. Open the host page on the iPad. It connects to the one game. There is no room code.
 3. On the iPad, tap **Start the show**.
-4. For the face-off, the two players ring real bells. On the phone, tap whoever rang first, then tap what they said. A board answer wins, and only that answer flips over. The other person answers only if the first one missed.
-5. The winning family can **Play** or **Pass**. A face-off miss puts one X on the TV and does not count as one of the round's strikes. If neither answer is on the board, the phone asks you which family gets control.
-6. After Play or Pass, the family answers in turn, starting with the person after their face-off player. The TV shows whose turn it is next to the team name and moves to the next person after each answer or strike. Tap answers as they name them. Tap **Strike** for a miss. Tap **Already on the board** when they repeat one, which plays the two-note sound and does not add a strike. After the last miss, the other family gets one steal. A missed steal puts one X on the TV.
-7. Points sit on the board during the round. A family banks them only if they clear the board, keep them after a missed steal, or steal the round themselves. After either kind of steal, tap the remaining answers one at a time. They flip on the TV and are not added to the score.
-8. **Undo** fixes a mis-tap.
-9. A game is 3 rounds. When it ends, the TV shows the winner and the phone offers **Play game 2**, which uses the next 3 questions and starts both scores at zero. After the last game, the phone offers to play again from game 1.
+4. Each round opens with a matchup screen on the TV: the two players, one from each family, against each other. Send them to the bells, then tap **Show the question**.
+5. For the face-off, the two players ring real bells. On the phone, tap whoever rang first, then tap what they said. A board answer wins, and only that answer flips over. The other person answers only if the first one missed.
+6. The winning family can **Play** or **Pass**. A face-off miss puts one X on the TV and does not count as one of the round's strikes. If neither answer is on the board, the phone asks you which family gets control.
+7. After Play or Pass, the family answers in turn, starting with the person after their face-off player. The TV shows whose turn it is next to the team name and moves to the next person after each answer or strike. Tap answers as they name them. Tap **Strike** for a miss. Tap **Already on the board** when they repeat one, which plays the two-note sound and does not add a strike. After the last miss, the other family gets one steal. A missed steal puts one X on the TV.
+8. Points sit on the board during the round. A family banks them only if they clear the board, keep them after a missed steal, or steal the round themselves. After either kind of steal, tap the remaining answers one at a time. They flip on the TV and are not added to the score.
+9. **Undo** fixes a mis-tap.
+10. A game is 3 rounds. When it ends, the TV shows the winner and the phone offers **Play game 2**, which uses the next 3 questions and starts both scores at zero. After the last game, the phone offers to play again from game 1.
 
 If the phone cannot reach the TV, choose **Open the host on this computer**. That window shows the answers, so use it only when the family is not looking at that screen.
 

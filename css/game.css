@@ -478,6 +478,58 @@ button.brand-reset {
 }
 .dot.on { background: #3ddc84; box-shadow: 0 0 8px #3ddc84; }
 
+.matchup {
+  flex: 1;
+  height: 100%;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  justify-items: center;
+  align-items: center;
+  text-align: center;
+  padding: clamp(20px, 4vh, 56px) clamp(16px, 3vw, 48px);
+}
+.matchup .eyebrow { font-size: clamp(18px, 3vh, 36px); }
+.matchup .mult { font-size: clamp(16px, 2.4vh, 28px); margin-top: 0.3em; }
+.matchup .duel-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(16px, 3vw, 56px);
+}
+.contender {
+  min-width: 0;
+  display: grid;
+  gap: clamp(6px, 1.2vh, 16px);
+  padding: clamp(20px, 4vh, 48px) clamp(16px, 2vw, 36px);
+  border-radius: 28px;
+  background: rgba(0, 0, 0, 0.32);
+  border: 3px solid transparent;
+}
+.contender.team-0 { border-color: rgba(255, 140, 156, 0.85); }
+.contender.team-1 { border-color: rgba(120, 220, 164, 0.8); }
+.contender .team-name { font-size: clamp(22px, 4vh, 48px); }
+.contender strong {
+  font-family: Fraunces, Georgia, serif;
+  font-weight: 600;
+  font-size: clamp(56px, 14vh, 180px);
+  line-height: 1;
+  overflow-wrap: anywhere;
+}
+.contender .score-line { margin: 0; font-weight: 700; color: rgba(255, 246, 228, 0.7); font-size: clamp(16px, 2.4vh, 28px); }
+.vs {
+  margin: 0;
+  font-family: Fraunces, Georgia, serif;
+  font-style: italic;
+  color: var(--gold);
+  font-size: clamp(48px, 12vh, 150px);
+  animation: vs-pulse 1.6s ease-in-out infinite;
+}
+.matchup .ready { margin: 0; font-weight: 800; font-size: clamp(20px, 3.4vh, 40px); }
+@keyframes vs-pulse { 50% { transform: scale(1.12); } }
+@media (prefers-reduced-motion: reduce) { .vs { animation: none; } }
+
 .finale {
   min-height: 100dvh;
   display: grid;
@@ -585,6 +637,8 @@ body.host #app { width: 100%; margin: 0; }
 .mini b { font-size: 28px; }
 .mini .hot span { color: var(--gold); }
 .mini span em { font-style: normal; color: var(--gold); }
+.matchup-names { font-family: Fraunces, Georgia, serif; font-size: 34px; text-align: center; }
+.matchup-names em { color: var(--gold); }
 .prompt, .host .question {
   margin: 0;
   font-size: 20px;

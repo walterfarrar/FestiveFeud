@@ -133,7 +133,21 @@ function view() {
   if (game.phase === 'faceoff-decide') return decideView();
   if (game.phase === 'pass') return passView();
   if (game.phase === 'award') return awardView();
+  if (game.phase === 'matchup') return matchupView();
   return playView();
+}
+
+function matchupView() {
+  const info = gameInfo(game, show);
+  const round = currentRound(game, show);
+  const roundText = `Round ${info.roundNumber} of ${info.rounds}`;
+  return shell(`
+    ${scoreRow()}
+    <p class="prompt">${esc(info.total > 1 ? `Game ${info.number} · ${roundText}` : roundText)}</p>
+    <h2 class="prompt matchup-names">${esc(game.faceoffNames[0])} <em>vs</em> ${esc(game.faceoffNames[1])}</h2>
+    <p class="hint">Get them to the bells. The TV keeps the question hidden until you show it.</p>
+    <p class="hint">Coming up: ${esc(round.question)}</p>
+  `, '<div class="dock"><button type="button" class="go" data-act="go">Show the question</button></div>');
 }
 
 function scoreRow() {
@@ -394,6 +408,7 @@ app.addEventListener('click', (event) => {
   }
   const actions = {
     start: { type: 'start' },
+    go: { type: 'go' },
     undo: { type: 'undo' },
     play: { type: 'pass', choice: 'play' },
     pass: { type: 'pass', choice: 'pass' },
